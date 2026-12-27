@@ -98,6 +98,21 @@ async function findUserById(id) {
     return db.prepare('SELECT * FROM users WHERE id = ?').get(id) || null;
 }
 
+async function findUserByPhone(phone) {
+    const sb = getSupabase();
+    if (sb) {
+        const { data, error } = await sb
+            .from('roomzy_users')
+            .select('*')
+            .eq('phone', phone)
+            .maybeSingle();
+        if (error) throw error;
+        return data || null;
+    }
+    const db = getSqlite();
+    return db.prepare('SELECT * FROM users WHERE phone = ?').get(phone) || null;
+}
+
 async function insertUser({ name, email, phone, passwordHash, role, propertyName, propertyCity, createdAt }) {
     const sb = getSupabase();
     if (sb) {
@@ -397,6 +412,51 @@ async function loginUser(body) {
     };
 }
 
+async function loginWithOtp(body) {
+    const { phone, role } = body || {};
+    const trimmedPhone = (phone || '').trim();
+
+    if (!trimmedPhone || !role) {
+        return { status: 400, json: { error: 'Phone and role are required.' } };
+    }
+
+    const user = await findUserByPhone(trimmedPhone);
+    if (!user || user.role !== role) {
+        return { status: 404, json: { error: 'No account found with this number and role.' } };
+    }
+
+    // Reuse existing sendOtp logic
+    return await sendOtp({ phone: trimmedPhone });
+}
+
+async function verifyLoginOtp(body) {
+    const { phone, otp, role } = body || {};
+
+    // Reuse verifyOtp to check correctness and get token
+    const verification = await verifyOtp({ phone, otp });
+    if (verification.status !== 200) return verification;
+
+    const user = await findUserByPhone(phone);
+    if (!user || user.role !== role) {
+        return { status: 404, json: { error: 'Account no longer found or role mismatch.' } };
+    }
+
+    const token = jwt.sign(
+        { id: user.id, email: user.email, role: user.role },
+        JWT_SECRET,
+        { expiresIn: '7d' }
+    );
+
+    return {
+        status: 200,
+        json: {
+            message: `Welcome back, ${user.name}!`,
+            token,
+            user: formatUserRow(user)
+        }
+    };
+}
+
 async function getAuthenticatedUser(authHeader) {
     const header = authHeader || '';
     if (!header.startsWith('Bearer ')) {
@@ -421,5 +481,7 @@ module.exports = {
     verifyOtp,
     registerUser,
     loginUser,
+    loginWithOtp,
+    verifyLoginOtp,
     getAuthenticatedUser
 };
