@@ -24,10 +24,9 @@ app.use('/api/bookings', bookingsRoutes);
 app.use('/api/whatsapp', whatsappRoutes);
 
 // Auth routes (Dynamic import for auth/* handlers)
-app.use('/api/auth', async (req, res) => {
+app.all('/api/auth/:action', async (req, res) => {
     try {
-        const action = req.url.split('/')[1]?.split('?')[0];
-        if (!action) return res.status(404).json({error: 'No action'});
+        const action = req.params.action;
         const handler = (await import(`./auth/${action}.js`)).default;
         return handler(req, res);
     } catch (e) {
