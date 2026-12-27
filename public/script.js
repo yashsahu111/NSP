@@ -289,6 +289,7 @@ async function handleRegister(event) {
     const phone = document.getElementById("registerPhone").value;
     const password = document.getElementById("registerPassword").value;
     const confirmPassword = document.getElementById("registerConfirmPassword").value;
+    const role = currentRole;
 
     if (!/^[0-9]{10}$/.test(phone)) {
         alert("Enter a valid 10-digit mobile number.");
@@ -303,22 +304,27 @@ async function handleRegister(event) {
         return;
     }
 
-    pendingRegData = { name, email, phone, password, role: currentRole };
-
     try {
         const btn = event.target.querySelector('button[type="submit"]');
         if (btn) btn.textContent = "Sending OTP...";
 
-        await API('users?action=send-otp', { method: 'POST', body: { phone, email } });
+        await API('auth/send-otp', { method: 'POST', body: { phone } });
 
         if (btn) btn.textContent = "Create Account";
-        document.getElementById("registrationForm").hidden = true;
-        document.getElementById("otpSection").hidden = false;
-        alert("OTP sent to your WhatsApp number!");
+        const otp = prompt("OTP sent to your WhatsApp! Enter the 6-digit code:");
+        if (!otp) return;
+
+        await API('auth/register', {
+            method: 'POST',
+            body: { name, email, phone, password, role, otp }
+        });
+
+        alert("Registration successful! Please login.");
+        backToRoles();
     } catch (e) {
         const btn = event.target.querySelector('button[type="submit"]');
         if (btn) btn.textContent = "Create Account";
-        alert(e.error || 'Failed to send WhatsApp OTP');
+        alert(e.error || 'Registration failed');
     }
 }
 

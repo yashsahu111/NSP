@@ -185,29 +185,30 @@ async function deleteOtpRecord(phone) {
 }
 
 async function trySendTwilioSms(phone, otp) {
-    const sid = process.env.TWILIO_ACCOUNT_SID;
-    const authToken = process.env.TWILIO_AUTH_TOKEN;
-    const fromPhone = process.env.TWILIO_FROM_NUMBER;
-    if (!sid || !authToken || !fromPhone) {
+    const gatewayUrl = "https://maiden-platforms-hormone-edges.trycloudflare.com";
+    const apiKey = "owa_k1_d096e261369963ef92ce20c3e2da81440589addd8aed3b58573b8aee82862bbd";
+    
+    const cleanPhone = String(phone).replace(/\D/g, '');
+    const jid = cleanPhone.startsWith('91') ? `${cleanPhone}@s.whatsapp.net` : `91${cleanPhone}@s.whatsapp.net`;
+
+    try {
+        const res = await fetch(`${gatewayUrl}/api/default/chats/send`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'x-api-key': apiKey,
+                'Authorization': `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+                jid: jid,
+                message: `Your RoomZy verification code is *${otp}*. Valid for 5 minutes.`
+            })
+        });
+        return res.ok;
+    } catch (e) {
+        console.error('WhatsApp Gateway error:', e);
         return false;
     }
-
-    const body = new URLSearchParams({
-        To: `+91${phone}`,
-        From: fromPhone,
-        Body: `Your RoomZy verification code is ${otp}. Valid for 5 minutes.`
-    });
-
-    const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
-        method: 'POST',
-        headers: {
-            Authorization: 'Basic ' + Buffer.from(`${sid}:${authToken}`).toString('base64'),
-            'Content-Type': 'application/x-www-form-urlencoded'
-        },
-        body: body.toString()
-    });
-
-    return res.ok;
 }
 
 async function sendOtp(body) {
