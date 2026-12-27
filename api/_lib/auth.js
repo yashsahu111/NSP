@@ -318,18 +318,16 @@ async function registerUser(body) {
         return { status: 400, json: { error: 'Password must contain at least 6 characters.' } };
     }
 
-    if (userRole === 'student') {
-        if (!otpVerificationToken) {
-            return { status: 400, json: { error: 'Please verify your mobile number via OTP before creating an account.' } };
+    if (!otpVerificationToken) {
+        return { status: 400, json: { error: 'Please verify your mobile number via OTP before creating an account.' } };
+    }
+    try {
+        const payload = jwt.verify(otpVerificationToken, JWT_SECRET);
+        if (payload.purpose !== 'phone_otp_verified' || payload.phone !== trimmedPhone) {
+            return { status: 400, json: { error: 'Mobile number does not match verified OTP. Please verify again.' } };
         }
-        try {
-            const payload = jwt.verify(otpVerificationToken, JWT_SECRET);
-            if (payload.purpose !== 'phone_otp_verified' || payload.phone !== trimmedPhone) {
-                return { status: 400, json: { error: 'Mobile number does not match verified OTP. Please verify again.' } };
-            }
-        } catch (_) {
-            return { status: 400, json: { error: 'OTP verification expired or invalid. Please verify your mobile number again.' } };
-        }
+    } catch (_) {
+        return { status: 400, json: { error: 'OTP verification expired or invalid. Please verify your mobile number again.' } };
     }
 
     if (userRole === 'owner' && (!propertyName.trim() || !propertyCity.trim())) {
