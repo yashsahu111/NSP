@@ -329,8 +329,13 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
                     <label>PG City</label>
                     <input type="text" id="propertyCity" placeholder="e.g., Jaipur" required>
                 </div>
-                <button type="submit" class="submit-btn">Create Account</button>
+                <button type="submit" class="submit-btn" id="regBtn">Create Account</button>
             </form>
+            <div id="otpSection" hidden>
+                <label>Enter 6-digit OTP</label>
+                <input type="text" id="registerOtp" placeholder="123456">
+                <button type="button" class="submit-btn" onclick="verifyAndRegister()">Verify & Create Account</button>
+            </div>
             <div class="register-text">
                 Already have an account? <button type="button" onclick="backToLoginForm()">Sign In</button>
             </div>

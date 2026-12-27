@@ -1,3 +1,27 @@
+// ================= WHATSAPP (OpenWA gateway) =================
+async function waStatus() {
+  try { return await API('whatsapp?action=status'); } catch (e) { return null; }
+}
+async function waSend(to, message) {
+  return await API('whatsapp?action=send', { method: 'POST', body: { to, message } });
+}
+async function waNotifyBooking(ownerPhone, propertyName, studentName) {
+  return await API('whatsapp?action=notify-booking', { method: 'POST', body: { ownerPhone, propertyName, studentName } });
+}
+
+// Floating "Chat on WhatsApp" button
+(function injectWaFab() {
+  const fab = document.createElement('a');
+  fab.id = 'waFab';
+  fab.href = 'https://wa.me/919999999999?text=Hi%20RoomZy%2C%20I%20need%20help%20finding%20a%20PG';
+  fab.target = '_blank';
+  fab.rel = 'noopener';
+  fab.title = 'Chat with RoomZy on WhatsApp';
+  fab.innerHTML = '<i class="fa-brands fa-whatsapp"></i>';
+  fab.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:9999;width:56px;height:56px;border-radius:50%;background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.3);';
+  document.body.appendChild(fab);
+})();
+
 // ================= API WRAPPER =================
 
 const API = (endpoint, options = {}) => {
@@ -256,6 +280,8 @@ function backToLoginForm() {
     }
 }
 
+let pendingRegData = null;
+
 async function handleRegister(event) {
     event.preventDefault();
     const name = document.getElementById("registerName").value;
@@ -263,6 +289,10 @@ async function handleRegister(event) {
     const phone = document.getElementById("registerPhone").value;
     const password = document.getElementById("registerPassword").value;
     const confirmPassword = document.getElementById("registerConfirmPassword").value;
+
+    // PG Owner specific fields
+    const propertyName = document.getElementById("propertyName") ? document.getElementById("propertyName").value : "";
+    const propertyCity = document.getElementById("propertyCity") ? document.getElementById("propertyCity").value : "";
 
     if (!/^[0-9]{10}$/.test(phone)) {
         alert("Enter a valid 10-digit mobile number.");
@@ -277,12 +307,91 @@ async function handleRegister(event) {
         return;
     }
 
+    pendingRegData = {
+        name,
+        email,
+        phone,
+        password,
+        role: currentRole,
+        propertyName: currentRole === 'owner' ? propertyName : '',
+        propertyCity: currentRole === 'owner' ? propertyCity : ''
+    };
+
     try {
-        await API('users?action=register', { method: 'POST', body: { name, email, phone, password, role: currentRole } });
+        const btn = document.getElementById("regBtn");
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = "Sending OTP...";
+        }
+
+        // 1. Send OTP via WhatsApp
+        await API('auth/send-otp', { method: 'POST', body: { phone } });
+
+        alert("OTP sent to your WhatsApp number!");
+
+        // Show OTP section, hide form
+        document.getElementById("registrationForm").hidden = true;
+        document.getElementById("otpSection").hidden = false;
+
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = "Create Account";
+        }
+    } catch (e) {
+        alert(e.error || 'Failed to send WhatsApp OTP. Please ensure your WhatsApp gateway is running.');
+        const btn = document.getElementById("regBtn");
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = "Create Account";
+        }
+    }
+}
+
+async function verifyAndRegister() {
+    const otpInput = document.getElementById("registerOtp");
+    const otp = otpInput ? otpInput.value : "";
+    const phone = pendingRegData.phone;
+
+    if (!/^[0-9]{6}$/.test(otp)) {
+        alert("Please enter a valid 6-digit OTP");
+        return;
+    }
+
+    try {
+        const verifyBtn = document.querySelector("#otpSection .submit-btn");
+        if (verifyBtn) {
+            verifyBtn.disabled = true;
+            verifyBtn.textContent = "Verifying...";
+        }
+
+        // 2. Verify OTP and get token from backend
+        const verifyRes = await API('auth/verify-otp', {
+            method: 'POST',
+            body: { phone, otp }
+        });
+
+        const token = verifyRes.verificationToken;
+
+        // 3. Complete Registration with the token
+        await API('auth/register', {
+            method: 'POST',
+            body: { ...pendingRegData, otpVerificationToken: token }
+        });
+
         alert("Registration successful! Please login.");
-        backToRoles();
+
+        // Reset and go back
+        document.getElementById("otpSection").hidden = true;
+        document.getElementById("registrationForm").hidden = false;
+        document.getElementById("registrationForm").reset();
+        backToLoginForm();
     } catch (e) {
         alert(e.error || 'Registration failed');
+        const verifyBtn = document.querySelector("#otpSection .submit-btn");
+        if (verifyBtn) {
+            verifyBtn.disabled = false;
+            verifyBtn.textContent = "Verify & Create Account";
+        }
     }
 }
 
@@ -421,6 +530,10 @@ async function handleBooking(event) {
                 status: 'Confirmed'
             }
         });
+        // Best-effort: notify the PG owner via WhatsApp (OpenWA gateway)
+        if (pg.ownerPhone) {
+            waNotifyBooking(pg.ownerPhone, pg.name, user.name).catch(() => {});
+        }
         alert(`Successfully booked ${pg.name}!`);
         closeBookModal();
     } catch (e) {
@@ -476,3 +589,4 @@ function toggleFavorite(event, id) {
     localStorage.setItem('roomzyFavs', JSON.stringify([...favorites]));
     loadProperties();
 }
+/* trigger deploy Sun Dec 27 15:51:21 IST 2026 */
