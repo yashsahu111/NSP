@@ -294,8 +294,15 @@ async function requestOtp() {
     try {
         btn.disabled = true;
         btn.textContent = "Sending...";
-        await API('auth/send-otp', { method: 'POST', body: { phone } });
-        alert("OTP sent to your WhatsApp number!");
+        const res = await API('auth/send-otp', { method: 'POST', body: { phone } });
+
+        if (res.demoOtp) {
+            alert(`OTP generated: ${res.demoOtp} (Gateway tunnel offline, demo OTP shown)`);
+            const otpInput = document.getElementById("registerOtp");
+            if (otpInput) otpInput.value = res.demoOtp;
+        } else {
+            alert("OTP sent to your WhatsApp number!");
+        }
     } catch (e) {
         alert(e.error || 'Failed to send OTP.');
     } finally {
