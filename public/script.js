@@ -282,6 +282,28 @@ function backToLoginForm() {
 
 let pendingRegData = null;
 
+async function requestOtp() {
+    const phone = document.getElementById("registerPhone").value;
+    const btn = document.getElementById("sendOtpBtn");
+
+    if (!/^[0-9]{10}$/.test(phone)) {
+        alert("Please enter a valid 10-digit mobile number first.");
+        return;
+    }
+
+    try {
+        btn.disabled = true;
+        btn.textContent = "Sending...";
+        await API('auth/send-otp', { method: 'POST', body: { phone } });
+        alert("OTP sent to your WhatsApp number!");
+    } catch (e) {
+        alert(e.error || 'Failed to send OTP.');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "Send OTP";
+    }
+}
+
 async function handleRegister(event) {
     event.preventDefault();
     const name = document.getElementById("registerName").value;
@@ -289,109 +311,44 @@ async function handleRegister(event) {
     const phone = document.getElementById("registerPhone").value;
     const password = document.getElementById("registerPassword").value;
     const confirmPassword = document.getElementById("registerConfirmPassword").value;
-
-    // PG Owner specific fields
+    const otp = document.getElementById("registerOtp").value;
     const propertyName = document.getElementById("propertyName") ? document.getElementById("propertyName").value : "";
     const propertyCity = document.getElementById("propertyCity") ? document.getElementById("propertyCity").value : "";
 
-    if (!/^[0-9]{10}$/.test(phone)) {
-        alert("Enter a valid 10-digit mobile number.");
-        return;
-    }
-    if (password.length < 6) {
-        alert("Password must contain at least 6 characters.");
-        return;
-    }
     if (password !== confirmPassword) {
-        alert("Password and Confirm Password do not match!");
+        alert("Passwords do not match!");
         return;
     }
 
-    pendingRegData = {
-        name,
-        email,
-        phone,
-        password,
-        role: currentRole,
+    const regData = {
+        name, email, phone, password, role: currentRole,
         propertyName: currentRole === 'owner' ? propertyName : '',
         propertyCity: currentRole === 'owner' ? propertyCity : ''
     };
 
     try {
         const btn = document.getElementById("regBtn");
-        if (btn) {
-            btn.disabled = true;
-            btn.textContent = "Sending OTP...";
-        }
+        btn.disabled = true;
+        btn.textContent = "Creating Account...";
 
-        // 1. Send OTP via WhatsApp
-        await API('auth/send-otp', { method: 'POST', body: { phone } });
+        // 1. Verify OTP
+        const verifyRes = await API('auth/verify-otp', { method: 'POST', body: { phone, otp } });
 
-        alert("OTP sent to your WhatsApp number!");
-
-        // Show OTP section, hide form
-        document.getElementById("registrationForm").hidden = true;
-        document.getElementById("otpSection").hidden = false;
-
-        if (btn) {
-            btn.disabled = false;
-            btn.textContent = "Create Account";
-        }
-    } catch (e) {
-        alert(e.error || 'Failed to send WhatsApp OTP. Please ensure your WhatsApp gateway is running.');
-        const btn = document.getElementById("regBtn");
-        if (btn) {
-            btn.disabled = false;
-            btn.textContent = "Create Account";
-        }
-    }
-}
-
-async function verifyAndRegister() {
-    const otpInput = document.getElementById("registerOtp");
-    const otp = otpInput ? otpInput.value : "";
-    const phone = pendingRegData.phone;
-
-    if (!/^[0-9]{6}$/.test(otp)) {
-        alert("Please enter a valid 6-digit OTP");
-        return;
-    }
-
-    try {
-        const verifyBtn = document.querySelector("#otpSection .submit-btn");
-        if (verifyBtn) {
-            verifyBtn.disabled = true;
-            verifyBtn.textContent = "Verifying...";
-        }
-
-        // 2. Verify OTP and get token from backend
-        const verifyRes = await API('auth/verify-otp', {
-            method: 'POST',
-            body: { phone, otp }
-        });
-
-        const token = verifyRes.verificationToken;
-
-        // 3. Complete Registration with the token
+        // 2. Register
         await API('auth/register', {
             method: 'POST',
-            body: { ...pendingRegData, otpVerificationToken: token }
+            body: { ...regData, otpVerificationToken: verifyRes.verificationToken }
         });
 
         alert("Registration successful! Please login.");
-
-        // Reset and go back
-        document.getElementById("otpSection").hidden = true;
-        document.getElementById("registrationForm").hidden = false;
         document.getElementById("registrationForm").reset();
         backToLoginForm();
     } catch (e) {
         alert(e.error || 'Registration failed');
-        const verifyBtn = document.querySelector("#otpSection .submit-btn");
-        if (verifyBtn) {
-            verifyBtn.disabled = false;
-            verifyBtn.textContent = "Verify & Create Account";
-        }
+    } finally {
+        const btn = document.getElementById("regBtn");
+        btn.disabled = false;
+        btn.textContent = "Create Account";
     }
 }
 
