@@ -1,0 +1,506 @@
+// ================= WHATSAPP (OpenWA gateway) =================
+async function waStatus() {
+  try { return await API('whatsapp?action=status'); } catch (e) { return null; }
+}
+async function waSend(to, message) {
+  return await API('whatsapp?action=send', { method: 'POST', body: { to, message } });
+}
+async function waNotifyBooking(ownerPhone, propertyName, studentName) {
+  return await API('whatsapp?action=notify-booking', { method: 'POST', body: { ownerPhone, propertyName, studentName } });
+}
+
+// Floating "Chat on WhatsApp" button
+(function injectWaFab() {
+  const fab = document.createElement('a');
+  fab.id = 'waFab';
+  fab.href = 'https://wa.me/919999999999?text=Hi%20RoomZy%2C%20I%20need%20help%20finding%20a%20PG';
+  fab.target = '_blank';
+  fab.rel = 'noopener';
+  fab.title = 'Chat with RoomZy on WhatsApp';
+  fab.innerHTML = '<i class="fa-brands fa-whatsapp"></i>';
+  fab.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:9999;width:56px;height:56px;border-radius:50%;background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.3);';
+  document.body.appendChild(fab);
+})();
+
+// ================= API WRAPPER =================
+
+const API = (endpoint, options = {}) => {
+  const base = '/api';
+  return fetch(`${base}/${endpoint}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+    body: options.body ? JSON.stringify(options.body) : undefined,
+  }).then(r => r.ok ? r.json() : r.json().then(err => Promise.reject(err)));
+};
+
+// ================= PG DATABASE (DEMO) =================
+
+const properties = [];
+let selectedCategory = "All";
+let currentRole = "";
+let currentSearch = "";
+let favorites = new Set(JSON.parse(localStorage.getItem('roomzyFavs') || '[]'));
+
+// ================= USER ACCOUNT SYSTEM =================
+
+async function getCurrentUser() {
+    const user = localStorage.getItem('roomzyUser');
+    return user ? JSON.parse(user) : null;
+}
+
+async function setCurrentUser(user) {
+    localStorage.setItem('roomzyUser', JSON.stringify(user));
+}
+
+function logout() {
+    localStorage.removeItem('roomzyUser');
+    localStorage.removeItem('roomzyToken');
+    closeLogin();
+    updateHeaderAccount();
+    alert('You have been logged out.');
+}
+
+window.addEventListener('load', () => {
+    updateHeaderAccount();
+    loadProperties();
+    populatePopularGrid();
+});
+
+function updateHeaderAccount() {
+    const btn = document.querySelector('.student-login-btn');
+    if (!btn) return;
+    const user = localStorage.getItem('roomzyUser') ? JSON.parse(localStorage.getItem('roomzyUser')) : null;
+    if (user) {
+        btn.innerHTML = `<i class="fa-regular fa-circle-user"></i> ${user.name.split(' ')[0]}`;
+        btn.setAttribute('onclick', 'openAccount()');
+        btn.title = 'Open my account';
+    } else {
+        btn.innerHTML = 'Sign in';
+        btn.setAttribute('onclick', 'openLogin()');
+        btn.removeAttribute('title');
+    }
+}
+
+function openAccount() {
+    const user = localStorage.getItem('roomzyUser') ? JSON.parse(localStorage.getItem('roomzyUser')) : null;
+    if (!user) { openLogin(); return; }
+    document.getElementById('homePage').style.display = 'none';
+    document.getElementById('loginPage').classList.add('show');
+    document.getElementById('footer').style.display = 'none';
+    document.getElementById('menuDropdown').classList.remove('show');
+    showAccountDashboard(user);
+    window.scrollTo(0, 0);
+}
+
+// ================= LOAD PGs FROM API =================
+
+async function loadProperties() {
+    try {
+        const list = await API('properties');
+        displayProperties(list);
+        populatePopularGrid(list);
+    } catch (e) {
+        console.error('Failed to load properties', e);
+        displayProperties([]);
+    }
+}
+
+// ================= DISPLAY PGs =================
+
+function displayProperties(data) {
+    const grid = document.getElementById("pgGrid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    const noResults = document.getElementById("noResults");
+    if (noResults) noResults.hidden = data.length !== 0;
+
+    data.forEach(pg => {
+        const card = document.createElement("div");
+        card.className = "pg-card";
+        card.innerHTML = `
+            <div class="pg-image" onclick="openPgDetail(${pg.id})" style="cursor:pointer" title="View details">
+                <img src="${pg.image}" alt="${pg.name}" loading="lazy"
+                     onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'400\\' height=\\'260\\'><rect width=\\'100%\\' height=\\'100%\\' fill=\\'%23eef2f7\\'/><text x=\\'50%\\' y=\\'50%\\' dominant-baseline=\\'middle\\' text-anchor=\\'middle\\' font-family=\\'sans-serif\\' font-size=\\'14\\' fill=\\'%2394a3b8\\'>No image available</text></svg>'">
+                <div class="rating">★ ${pg.rating} (${pg.reviews})</div>
+                ${pg.verified ? `<div class="verified">✓ Verified</div>` : ""}
+                <button class="favorite-btn" data-id="${pg.id}" onclick="toggleFavorite(event, ${pg.id})" title="Save to favorites">
+                    <i class="${favorites.has(pg.id) ? 'fa-solid fa-heart' : 'fa-regular fa-heart'}"></i>
+                </button>
+            </div>
+            <div class="pg-info" onclick="openPgDetail(${pg.id})" style="cursor:pointer" title="View details">
+                <h3>${pg.name}</h3>
+                <div class="pg-location"><i class="fa-solid fa-location-dot"></i> ${pg.location}</div>
+                <div class="pg-amenities">${pg.amenities.map(a => `<span>✓ ${a}</span>`).join("")}</div>
+                <div class="pg-bottom">
+                    <div class="price">₹ ${pg.price.toLocaleString("en-IN")}<small>/month</small></div>
+                    <button class="book-now-btn" onclick="event.stopPropagation(); openBookModal(${pg.id})">Book Now</button>
+                </div>
+            </div>
+        `;
+        grid.appendChild(card);
+    });
+}
+
+// Populate Popular PGs grid
+function populatePopularGrid(data = []) {
+    const grid = document.getElementById('popularGrid');
+    if (!grid) return;
+    const sourceData = data.length ? data : [];
+    const popularProps = sourceData.slice(0, 6);
+    grid.innerHTML = popularProps.map(pg => `
+        <div class="pg-card" onclick="openPgDetail(${pg.id})">
+            <div class="pg-image" onclick="openPgDetail(${pg.id})" style="cursor:pointer" title="View details">
+                <img src="${pg.image}" alt="${pg.name}" loading="lazy"
+                     onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'400\\' height=\\'260\\'><rect width=\\'100%\\' height=\\'100%\\' fill=\\'%23eef2f7\\'/><text x=\\'50%\\' y=\\'50%\\' dominant-baseline=\\'middle\\' text-anchor=\\'middle\\' font-family=\\'sans-serif\\' font-size=\\'14\\' fill=\\'%2394a3b8\\'>No image available</text></svg>'">
+                <div class="rating">★ ${pg.rating} (${pg.reviews})</div>
+                ${pg.verified ? `<div class="verified">✓ Verified</div>` : ''}
+                <button class="favorite-btn" data-id="${pg.id}" onclick="toggleFavorite(event, ${pg.id})" title="Save to favorites">
+                    <i class="${favorites.has(pg.id) ? 'fa-solid fa-heart' : 'fa-regular fa-heart'}"></i>
+                </button>
+            </div>
+            <div class="pg-info" onclick="openPgDetail(${pg.id})" style="cursor:pointer" title="View details">
+                <h3>${pg.name}</h3>
+                <div class="pg-location"><i class="fa-solid fa-location-dot"></i> ${pg.location}</div>
+                <div class="pg-amenities">${pg.amenities.map(a => `<span>✓ ${a}</span>`).join('')}</div>
+                <div class="pg-bottom">
+                    <div class="price">₹${pg.price.toLocaleString()}<span style="font-size:11px;color:var(--gray)">/mo</span></div>
+                    <div class="pg-occupancy">${pg.occupancy}</div>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+// ================= SIGN IN & AUTH =================
+
+function openLogin() {
+    const homePage = document.getElementById("homePage");
+    const loginPage = document.getElementById("loginPage");
+    const footer = document.getElementById("footer");
+    const dropdown = document.getElementById("menuDropdown");
+
+    if (homePage) homePage.style.display = "none";
+    if (loginPage) loginPage.classList.add("show");
+    if (footer) footer.style.display = "none";
+    if (dropdown) dropdown.classList.remove("show");
+    backToRoles();
+    window.scrollTo(0, 0);
+}
+
+function closeLogin() {
+    const loginPage = document.getElementById("loginPage");
+    const homePage = document.getElementById("homePage");
+    const footer = document.getElementById("footer");
+
+    if (loginPage) loginPage.classList.remove("show");
+    if (homePage) homePage.style.display = "block";
+    if (footer) footer.style.display = "";
+    window.scrollTo(0, 0);
+}
+
+function goHome() {
+    closeLogin();
+    const about = document.getElementById('aboutPage');
+    if (about) about.hidden = true;
+    const detail = document.getElementById('pgDetailPage');
+    if (detail) detail.hidden = true;
+    const homePage = document.getElementById('homePage');
+    if (homePage) homePage.style.display = 'block';
+    const footer = document.getElementById('footer');
+    if (footer) footer.style.display = 'block';
+    const dropdown = document.getElementById('menuDropdown');
+    if (dropdown) dropdown.classList.remove('show');
+    window.scrollTo(0, 0);
+}
+
+function selectRole(role) {
+    currentRole = role;
+    const roleSel = document.getElementById("roleSelection");
+    const studentF = document.getElementById("studentForm");
+    const ownerF = document.getElementById("ownerForm");
+    const regF = document.getElementById("registerForm");
+
+    if (roleSel) roleSel.hidden = true;
+    if (studentF) studentF.hidden = true;
+    if (ownerF) ownerF.hidden = true;
+    if (regF) regF.hidden = true;
+
+    if (role === "student" && studentF) {
+        studentF.hidden = false;
+    } else if (ownerF) {
+        ownerF.hidden = false;
+    }
+}
+
+function backToRoles() {
+    const roleSel = document.getElementById("roleSelection");
+    const studentF = document.getElementById("studentForm");
+    const ownerF = document.getElementById("ownerForm");
+    const regF = document.getElementById("registerForm");
+
+    if (roleSel) roleSel.hidden = false;
+    if (studentF) studentF.hidden = true;
+    if (ownerF) ownerF.hidden = true;
+    if (regF) regF.hidden = true;
+    currentRole = "";
+}
+
+function showRegister(role) {
+    currentRole = role;
+    const studentF = document.getElementById("studentForm");
+    const ownerF = document.getElementById("ownerForm");
+    const roleSel = document.getElementById("roleSelection");
+    const regF = document.getElementById("registerForm");
+
+    if (studentF) studentF.hidden = true;
+    if (ownerF) ownerF.hidden = true;
+    if (roleSel) roleSel.hidden = true;
+    if (regF) regF.hidden = false;
+
+    const owner = role === "owner";
+    const titleEl = document.getElementById("registerTitle");
+    const subEl = document.getElementById("registerSubtitle");
+    const extraEl = document.getElementById("ownerExtra");
+
+    if (titleEl) titleEl.textContent = owner ? "PG Owner Registration" : "Student Registration";
+    if (subEl) subEl.textContent = owner ? "Register your PG business with ROOMZY." : "Create your student account on ROOMZY.";
+    if (extraEl) extraEl.hidden = !owner;
+}
+
+function backToLoginForm() {
+    const regF = document.getElementById("registerForm");
+    const ownerF = document.getElementById("ownerForm");
+    const studentF = document.getElementById("studentForm");
+
+    if (regF) regF.hidden = true;
+    if (currentRole === "owner" && ownerF) {
+        ownerF.hidden = false;
+    } else if (studentF) {
+        studentF.hidden = false;
+    }
+}
+
+async function handleRegister(event) {
+    event.preventDefault();
+    const name = document.getElementById("registerName").value;
+    const email = document.getElementById("registerEmail").value;
+    const phone = document.getElementById("registerPhone").value;
+    const password = document.getElementById("registerPassword").value;
+    const confirmPassword = document.getElementById("registerConfirmPassword").value;
+
+    if (!/^[0-9]{10}$/.test(phone)) {
+        alert("Enter a valid 10-digit mobile number.");
+        return;
+    }
+    if (password.length < 6) {
+        alert("Password must contain at least 6 characters.");
+        return;
+    }
+    if (password !== confirmPassword) {
+        alert("Password and Confirm Password do not match!");
+        return;
+    }
+
+    try {
+        await API('users?action=register', { method: 'POST', body: { name, email, phone, password, role: currentRole } });
+        alert("Registration successful! Please login.");
+        backToRoles();
+    } catch (e) {
+        alert(e.error || 'Registration failed');
+    }
+}
+
+async function handleLogin(event, role) {
+    event.preventDefault();
+    const email = document.getElementById(`${role}Email`).value;
+    const password = document.getElementById(`${role}Password`).value;
+
+    try {
+        const { token, user } = await API('users?action=login', {
+            method: 'POST',
+            body: { email, password },
+        });
+        localStorage.setItem('roomzyToken', token);
+        localStorage.setItem('roomzyUser', JSON.stringify(user));
+        closeLogin();
+        updateHeaderAccount();
+        showAccountDashboard(user);
+    } catch (e) {
+        alert(e.error || 'Invalid email or password');
+    }
+}
+
+function showAccountDashboard(user) {
+    document.getElementById('roleSelection').hidden = true;
+    document.getElementById('studentForm').hidden = true;
+    document.getElementById('ownerForm').hidden = true;
+    document.getElementById('registerForm').hidden = true;
+
+    const container = document.querySelector('.login-container');
+    if (!container) return;
+
+    if (user.role === 'owner') {
+        container.innerHTML = `
+            <button class="back-btn" onclick="closeLogin()">← Back to Home</button>
+            <div class="login-brand">
+                <h1>Welcome, ${user.name}</h1>
+                <p>PG OWNER DASHBOARD</p>
+            </div>
+            <div class="dashboard">
+                <p><strong>Email:</strong> ${user.email}</p>
+                <p><strong>Phone:</strong> ${user.phone}</p>
+                <button class="submit-btn" style="margin-top:20px;background:#667085" onclick="logout()">Logout</button>
+            </div>
+        `;
+    } else {
+        container.innerHTML = `
+            <button class="back-btn" onclick="closeLogin()">← Back to Home</button>
+            <div class="login-brand">
+                <h1>Welcome, ${user.name}</h1>
+                <p>STUDENT ACCOUNT</p>
+            </div>
+            <div class="dashboard">
+                <p><strong>Email:</strong> ${user.email}</p>
+                <p><strong>Phone:</strong> ${user.phone}</p>
+                <button class="submit-btn" onclick="logout()">Logout</button>
+            </div>
+        `;
+    }
+}
+
+// ================= MENU & SCROLL =================
+
+function toggleMenu() {
+    const dropdown = document.getElementById("menuDropdown");
+    if (dropdown) dropdown.classList.toggle("show");
+}
+
+function scrollToPG() {
+    closeLogin();
+    const section = document.getElementById("pgSection");
+    if (section) section.scrollIntoView({ behavior: "smooth" });
+}
+
+function scrollToWhyChoose() {
+    const section = document.getElementById("whyChooseSection");
+    if (section) section.scrollIntoView({ behavior: "smooth" });
+}
+
+function openAboutModal() {
+    goHome();
+    alert("RoomZy is your trusted companion in finding verified student PGs and co-living spaces across India.");
+}
+
+// ================= BOOKING & DETAILS =================
+
+function openBookModal(id) {
+    fetch(`/api/properties?id=${id}`)
+        .then(r => r.json())
+        .then(pg => {
+            const idInput = document.getElementById('bookPgId');
+            const titleEl = document.getElementById('modalTitle');
+            const modal = document.getElementById('bookingModal');
+            if (idInput) idInput.value = id;
+            if (titleEl) titleEl.textContent = `Book ${pg.name}`;
+            if (modal) modal.classList.add('show');
+        });
+}
+
+function closeBookModal() {
+    const modal = document.getElementById('bookingModal');
+    if (modal) modal.classList.remove('show');
+    const form = document.getElementById('bookingForm');
+    if (form) form.reset();
+}
+
+async function handleBooking(event) {
+    event.preventDefault();
+    const id = parseInt(document.getElementById('bookPgId').value);
+    const date = document.getElementById('bookDate').value;
+    const months = document.getElementById('bookMonths').value;
+    const notes = document.getElementById('bookNotes').value;
+
+    const user = await getCurrentUser();
+    if (!user) {
+        alert('Please log in first');
+        openLogin();
+        closeBookModal();
+        return;
+    }
+
+    try {
+        const pgRes = await fetch(`/api/properties?id=${id}`);
+        const pg = await pgRes.json();
+
+        await API('bookings', {
+            method: 'POST',
+            body: {
+                pgId: id,
+                pgName: pg.name,
+                pgImage: pg.image,
+                date,
+                months,
+                notes,
+                userEmail: user.email,
+                status: 'Confirmed'
+            }
+        });
+        // Best-effort: notify the PG owner via WhatsApp (OpenWA gateway)
+        if (pg.ownerPhone) {
+            waNotifyBooking(pg.ownerPhone, pg.name, user.name).catch(() => {});
+        }
+        alert(`Successfully booked ${pg.name}!`);
+        closeBookModal();
+    } catch (e) {
+        alert('Booking failed');
+    }
+}
+
+function openPgDetail(id) {
+    fetch(`/api/properties?id=${id}`)
+        .then(r => r.json())
+        .then(pg => {
+            const content = document.getElementById('pgDetailContent');
+            if (!content) return;
+            content.innerHTML = `
+                <div class="pg-detail-full" style="background:white; padding:30px; border-radius:16px;">
+                    <h1>${pg.name}</h1>
+                    <p><i class="fa-solid fa-location-dot"></i> ${pg.location}</p>
+                    <img src="${pg.image}" style="width:100%; max-height:400px; object-fit:cover; border-radius:12px; margin:20px 0;">
+                    <h3>Price: ₹ ${pg.price.toLocaleString()}/month</h3>
+                    <p><strong>Amenities:</strong> ${pg.amenities.join(', ')}</p>
+                    <button class="confirm-btn" onclick="openBookModal(${pg.id}); closePgDetail();" style="margin-top:20px;">Book Now</button>
+                </div>
+            `;
+            const detailPage = document.getElementById('pgDetailPage');
+            const homePage = document.getElementById('homePage');
+            const footer = document.getElementById('footer');
+            if (detailPage) detailPage.hidden = false;
+            if (homePage) homePage.style.display = 'none';
+            if (footer) footer.style.display = 'none';
+            window.scrollTo(0, 0);
+        });
+}
+
+function closePgDetail() {
+    const detailPage = document.getElementById('pgDetailPage');
+    const homePage = document.getElementById('homePage');
+    const footer = document.getElementById('footer');
+    if (detailPage) detailPage.hidden = true;
+    if (homePage) homePage.style.display = 'block';
+    if (footer) footer.style.display = '';
+    window.scrollTo(0, 0);
+}
+
+// ================= FAVORITES =================
+
+function toggleFavorite(event, id) {
+    event.stopPropagation();
+    if (favorites.has(id)) {
+        favorites.delete(id);
+    } else {
+        favorites.add(id);
+    }
+    localStorage.setItem('roomzyFavs', JSON.stringify([...favorites]));
+    loadProperties();
+}
