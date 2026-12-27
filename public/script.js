@@ -302,7 +302,15 @@ async function handleRegister(event) {
     }
 
     try {
-        await API('users?action=register', { method: 'POST', body: { name, email, phone, password, role: currentRole } });
+        // Send OTP first
+        await API('users?action=send-otp', { method: 'POST', body: { phone, email } });
+        const otp = prompt("Please enter the 6-digit OTP received on WhatsApp:");
+
+        await API('users?action=register', {
+            method: 'POST',
+            body: { name, email, phone, password, role: currentRole, otp }
+        });
+
         alert("Registration successful! Please login.");
         backToRoles();
     } catch (e) {
