@@ -589,3 +589,4 @@ function toggleFavorite(event, id) {
     localStorage.setItem('roomzyFavs', JSON.stringify([...favorites]));
     loadProperties();
 }
+/* trigger deploy Sun Dec 27 15:51:21 IST 2026 */
