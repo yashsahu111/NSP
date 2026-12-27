@@ -280,6 +280,8 @@ function backToLoginForm() {
     }
 }
 
+let pendingRegData = null;
+
 async function handleRegister(event) {
     event.preventDefault();
     const name = document.getElementById("registerName").value;
@@ -301,18 +303,43 @@ async function handleRegister(event) {
         return;
     }
 
-    try {
-        // Send OTP first
-        await API('users?action=send-otp', { method: 'POST', body: { phone, email } });
-        const otp = prompt("Please enter the 6-digit OTP received on WhatsApp:");
+    pendingRegData = { name, email, phone, password, role: currentRole };
 
+    try {
+        const btn = event.target.querySelector('button[type="submit"]');
+        if (btn) btn.textContent = "Sending OTP...";
+
+        await API('users?action=send-otp', { method: 'POST', body: { phone, email } });
+
+        if (btn) btn.textContent = "Create Account";
+        document.getElementById("registrationForm").hidden = true;
+        document.getElementById("otpSection").hidden = false;
+        alert("OTP sent to your WhatsApp number!");
+    } catch (e) {
+        const btn = event.target.querySelector('button[type="submit"]');
+        if (btn) btn.textContent = "Create Account";
+        alert(e.error || 'Failed to send WhatsApp OTP');
+    }
+}
+
+async function verifyAndRegister() {
+    const otp = document.getElementById("registerOtp").value;
+    if (!otp || otp.length < 6) {
+        alert("Please enter a valid 6-digit OTP");
+        return;
+    }
+
+    try {
         await API('users?action=register', {
             method: 'POST',
-            body: { name, email, phone, password, role: currentRole, otp }
+            body: { ...pendingRegData, otp }
         });
 
         alert("Registration successful! Please login.");
-        backToRoles();
+        document.getElementById("otpSection").hidden = true;
+        document.getElementById("registrationForm").hidden = false;
+        document.getElementById("registrationForm").reset();
+        backToLoginForm();
     } catch (e) {
         alert(e.error || 'Registration failed');
     }
