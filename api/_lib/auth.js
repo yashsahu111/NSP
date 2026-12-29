@@ -13,12 +13,14 @@ const __dirname = path.dirname(__filename);
 
 const JWT_SECRET = process.env.JWT_SECRET || 'roomzy-auth-secret-key-2026';
 
-// Email transporter (Gmail via Nodemailer)
+// Email transporter (Brevo SMTP via Nodemailer)
 const transporter = nodemailer.createTransport({
-  service: 'gmail',
+  host: "smtp-relay.brevo.com",
+  port: 587,
+  secure: false,
   auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
+    user: process.env.BREVO_SMTP_USER,
+    pass: process.env.BREVO_SMTP_KEY,
   },
 });
 
@@ -177,16 +179,26 @@ async function deleteOtpRecord(email) {
 }
 
 /**
- * Send OTP via Email (Nodemailer + Gmail)
+ * Send OTP via Email (Nodemailer + Brevo SMTP)
  * Throws the underlying error so callers can inspect and report it.
  */
 async function sendOtpViaEmail(email, otp) {
     await transporter.sendMail({
-        from: `"RoomZy" <${process.env.EMAIL_USER}>`,
+        from: `"RoomZy" <${process.env.EMAIL_FROM}>`,
         to: email,
-        subject: 'Your RoomZy verification code',
-        text: `Your RoomZy verification code is ${otp}. Valid for 5 minutes.`,
-        html: `<p>Your RoomZy verification code is <strong>${otp}</strong>. Valid for 5 minutes.</p>`,
+        subject: "Your RoomZy Verification Code",
+        text: `Your RoomZy verification code is ${otp}. It is valid for 5 minutes. If you didn't request this, ignore this email.`,
+        html: `
+            <div style="font-family: Arial, sans-serif; max-width: 400px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
+                <h2 style="color: #333;">Verification Code</h2>
+                <p>Your RoomZy verification code is:</p>
+                <div style="font-size: 24px; font-weight: bold; margin: 20px 0; padding: 10px; background: #f4f4f4; text-align: center; border-radius: 5px;">
+                    ${otp}
+                </div>
+                <p>This code is valid for <strong>5 minutes</strong>.</p>
+                <p style="font-size: 12px; color: #888;">If you didn't request this, please ignore this email.</p>
+            </div>
+        `,
     });
 }
 
