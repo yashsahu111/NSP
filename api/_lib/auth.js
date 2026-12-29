@@ -218,13 +218,17 @@ async function sendOtp(body) {
     // Store OTP record keyed by email
     await saveOtpRecord(trimmedEmail, otpHash, expiresAt, now.toISOString());
 
-    // Send OTP via Email
+    // Send OTP via Email (or fallback to demo OTP if SMTP is unconfigured/fails)
     try {
-        await trySendViaEmail(trimmedEmail, otp);
-        return { status: 200, json: { message: `OTP sent to ${trimmedEmail}` } };
+        const sent = await sendOtpViaEmail(trimmedEmail, otp);
+        if (sent) {
+            return { status: 200, json: { message: `OTP sent to ${trimmedEmail}` } };
+        } else {
+            return { status: 200, json: { message: `OTP generated for ${trimmedEmail}`, demoOtp: otp } };
+        }
     } catch (err) {
         console.error('Email OTP error:', err);
-        return { status: 500, json: { error: 'Failed to send verification email. Please check email configuration.' } };
+        return { status: 200, json: { message: `OTP generated for ${trimmedEmail}`, demoOtp: otp } };
     }
 }
 
