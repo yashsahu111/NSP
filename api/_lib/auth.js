@@ -196,7 +196,11 @@ async function sendOtpViaEmail(email, otp) {
 }
 
 async function trySendViaEmail(email, otp) {
-    return await sendOtpViaEmail(email, otp);
+    const sent = await sendOtpViaEmail(email, otp);
+    if (!sent) {
+        throw new Error('Failed to send verification email. Please check email configuration.');
+    }
+    return true;
 }
 
 async function sendOtp(body) {
@@ -215,19 +219,13 @@ async function sendOtp(body) {
     await saveOtpRecord(trimmedEmail, otpHash, expiresAt, now.toISOString());
 
     // Send OTP via Email
-    const emailDelivered = await trySendViaEmail(trimmedEmail, otp);
-
-    const responseJson = {
-        message: emailDelivered
-            ? `OTP sent to ${trimmedEmail}`
-            : `OTP generated for ${trimmedEmail}`
-    };
-
-    if (!emailDelivered) {
-        responseJson.demoOtp = otp;
+    try {
+        await trySendViaEmail(trimmedEmail, otp);
+        return { status: 200, json: { message: `OTP sent to ${trimmedEmail}` } };
+    } catch (err) {
+        console.error('Email OTP error:', err);
+        return { status: 500, json: { error: 'Failed to send verification email. Please check email configuration.' } };
     }
-
-    return { status: 200, json: responseJson };
 }
 
 async function verifyOtp(body) {
