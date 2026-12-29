@@ -11,9 +11,11 @@
     "@supabase/supabase-js": "^2.121.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
+    "dotenv": "^18.0.10",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.3",
     "lowdb": "^7.0.1",
-    "nanoid": "^5.0.7"
+    "nanoid": "^5.0.7",
+    "nodemailer": "^11.4.1"
   }
 }

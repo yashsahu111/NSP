@@ -283,25 +283,25 @@ function backToLoginForm() {
 let pendingRegData = null;
 
 async function requestOtp() {
-    const phone = document.getElementById("registerPhone").value;
+    const email = document.getElementById("registerEmail").value;
     const btn = document.getElementById("sendOtpBtn");
 
-    if (!/^[0-9]{10}$/.test(phone)) {
-        alert("Please enter a valid 10-digit mobile number first.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        alert("Please enter a valid email address first.");
         return;
     }
 
     try {
         btn.disabled = true;
         btn.textContent = "Sending...";
-        const res = await API('auth/send-otp', { method: 'POST', body: { phone } });
+        const res = await API('auth/send-otp', { method: 'POST', body: { email } });
 
         if (res.demoOtp) {
-            alert(`OTP generated: ${res.demoOtp} (Gateway tunnel offline, demo OTP shown)`);
+            alert(`OTP generated: ${res.demoOtp} (Email server offline, demo OTP shown)`);
             const otpInput = document.getElementById("registerOtp");
             if (otpInput) otpInput.value = res.demoOtp;
         } else {
-            alert("OTP sent to your WhatsApp number!");
+            alert("OTP sent to your email address!");
         }
     } catch (e) {
         alert(e.error || 'Failed to send OTP.');
@@ -339,7 +339,7 @@ async function handleRegister(event) {
         btn.textContent = "Creating Account...";
 
         // 1. Verify OTP
-        const verifyRes = await API('auth/verify-otp', { method: 'POST', body: { phone, otp } });
+        const verifyRes = await API('auth/verify-otp', { method: 'POST', body: { email, otp } });
 
         // 2. Register
         await API('auth/register', {
