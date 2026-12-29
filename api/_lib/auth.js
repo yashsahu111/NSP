@@ -178,29 +178,16 @@ async function deleteOtpRecord(email) {
 
 /**
  * Send OTP via Email (Nodemailer + Gmail)
+ * Throws the underlying error so callers can inspect and report it.
  */
 async function sendOtpViaEmail(email, otp) {
-    try {
-        await transporter.sendMail({
-            from: `"RoomZy" <${process.env.EMAIL_USER}>`,
-            to: email,
-            subject: 'Your RoomZy verification code',
-            text: `Your RoomZy verification code is ${otp}. Valid for 5 minutes.`,
-            html: `<p>Your RoomZy verification code is <strong>${otp}</strong>. Valid for 5 minutes.</p>`,
-        });
-        return true;
-    } catch (err) {
-        console.error('Email OTP error:', err);
-        return false;
-    }
-}
-
-async function trySendViaEmail(email, otp) {
-    const sent = await sendOtpViaEmail(email, otp);
-    if (!sent) {
-        throw new Error('Failed to send verification email. Please check email configuration.');
-    }
-    return true;
+    await transporter.sendMail({
+        from: `"RoomZy" <${process.env.EMAIL_USER}>`,
+        to: email,
+        subject: 'Your RoomZy verification code',
+        text: `Your RoomZy verification code is ${otp}. Valid for 5 minutes.`,
+        html: `<p>Your RoomZy verification code is <strong>${otp}</strong>. Valid for 5 minutes.</p>`,
+    });
 }
 
 async function sendOtp(body) {
@@ -218,17 +205,13 @@ async function sendOtp(body) {
     // Store OTP record keyed by email
     await saveOtpRecord(trimmedEmail, otpHash, expiresAt, now.toISOString());
 
-    // Send OTP via Email (or fallback to demo OTP if SMTP is unconfigured/fails)
+    // Send OTP via Email. On failure, log the full error and surface the real message.
     try {
-        const sent = await sendOtpViaEmail(trimmedEmail, otp);
-        if (sent) {
-            return { status: 200, json: { message: `OTP sent to ${trimmedEmail}` } };
-        } else {
-            return { status: 200, json: { message: `OTP generated for ${trimmedEmail}`, demoOtp: otp } };
-        }
+        await sendOtpViaEmail(trimmedEmail, otp);
+        return { status: 200, json: { message: `OTP sent to ${trimmedEmail}` } };
     } catch (err) {
         console.error('Email OTP error:', err);
-        return { status: 200, json: { message: `OTP generated for ${trimmedEmail}`, demoOtp: otp } };
+        return { status: 500, json: { error: err.message || 'Failed to send verification email.' } };
     }
 }
 
