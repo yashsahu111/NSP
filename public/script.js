@@ -89,8 +89,8 @@ async function logout() {
     try {
         await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
     } catch (_) { /* ignore network issues */ }
-    if (supabase) {
-        try { await supabase.auth.signOut(); } catch (_) {}
+    if (supabaseClient) {
+        try { await supabaseClient.auth.signOut(); } catch (_) {}
     }
 
     // Clear all storage & state
@@ -252,22 +252,22 @@ function populatePopularGrid(data = []) {
 
 // ================= SIGN IN & AUTH =================
 
-let supabase = null;
+let supabaseClient = null;
 async function initSupabase() {
-    if (supabase !== null) return supabase;
+    if (supabaseClient !== null) return supabaseClient;
     try {
         const url = window.SUPABASE_URL || 'YOUR_SUPABASE_URL_HERE';
         const key = window.SUPABASE_ANON_KEY || 'YOUR_SUPABASE_ANON_KEY_HERE';
         if (window.supabase && window.supabase.createClient) {
-            supabase = window.supabase.createClient(url, key);
+            supabaseClient = window.supabase.createClient(url, key);
         } else {
-            supabase = null;
+            supabaseClient = null;
         }
     } catch (e) {
         console.error('Supabase init failed', e);
-        supabase = null;
+        supabaseClient = null;
     }
-    return supabase;
+    return supabaseClient;
 }
 
 // Handle OAuth callback on page load
