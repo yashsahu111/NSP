@@ -265,6 +265,12 @@ function showRegister(role) {
     if (titleEl) titleEl.textContent = owner ? "PG Owner Registration" : "Student Registration";
     if (subEl) subEl.textContent = owner ? "Register your PG business with ROOMZY." : "Create your student account on ROOMZY.";
     if (extraEl) extraEl.hidden = !owner;
+
+    // Hidden required inputs block form submission silently — toggle required only for owners.
+    const propNameEl = document.getElementById("propertyName");
+    const propCityEl = document.getElementById("propertyCity");
+    if (propNameEl) propNameEl.required = owner;
+    if (propCityEl) propCityEl.required = owner;
 }
 
 function backToLoginForm() {
