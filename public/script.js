@@ -510,34 +510,83 @@ function showAccountDashboard(user) {
     const container = document.querySelector('.login-container');
     if (!container) return;
 
-    if (user.role === 'owner') {
-        container.innerHTML = `
-            <button class="back-btn" onclick="closeLogin(); restoreLoginContainer();">← Back to Home</button>
-            <div class="login-brand">
-                <h1>Welcome, ${user.name}</h1>
-                <p>PG OWNER DASHBOARD</p>
+    const initials = (user.name || 'U').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+    const roleLabel = user.role === 'owner' ? 'PG Owner' : 'Student';
+
+    container.innerHTML = `
+        <style>
+            .acct-wrap { font-family: 'Inter', sans-serif; }
+            .acct-top { display:flex; align-items:center; justify-content:space-between; margin-bottom: 24px; }
+            .acct-back { background:none; border:none; color:#E86F51; font-weight:600; font-size:14px; cursor:pointer; padding:0; }
+            .acct-hero { display:flex; align-items:center; gap:16px; margin-bottom: 24px; }
+            .acct-avatar {
+                width:64px; height:64px; border-radius:50%; flex-shrink:0;
+                background: linear-gradient(135deg,#F57655 0%,#FF9A7A 100%);
+                color:#fff; display:flex; align-items:center; justify-content:center;
+                font-size:24px; font-weight:800; letter-spacing:1px;
+                box-shadow: 0 4px 12px rgba(232,111,81,.35);
+            }
+            .acct-name { margin:0; font-size:22px; font-weight:800; color:#20232b; line-height:1.2; }
+            .acct-role { margin:6px 0 0; display:inline-block; font-size:11px; font-weight:700; letter-spacing:.8px; text-transform:uppercase; color:#E86F51; background:#FFF5F2; padding:3px 10px; border-radius:999px; }
+            .acct-info { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:24px; }
+            .acct-info-item { background:#F9FAFB; border:1px solid #EEF0F3; border-radius:12px; padding:12px 14px; min-width:0; }
+            .acct-info-label { font-size:11px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:#9CA3AF; margin-bottom:4px; }
+            .acct-info-value { font-size:14px; font-weight:600; color:#20232b; word-break:break-word; }
+            .acct-actions { display:flex; flex-direction:column; gap:10px; }
+            .acct-btn {
+                display:flex; align-items:center; justify-content:center; gap:8px;
+                width:100%; padding:14px; border:none; border-radius:12px;
+                font-size:15px; font-weight:700; cursor:pointer; text-decoration:none;
+                transition: transform .15s, box-shadow .15s;
+            }
+            .acct-btn:active { transform: scale(.98); }
+            .acct-btn-primary { background:#E86F51; color:#fff; box-shadow: 0 6px 16px rgba(232,111,81,.35); }
+            .acct-btn-primary:hover { box-shadow: 0 8px 20px rgba(232,111,81,.45); }
+            .acct-btn-ghost { background:#F3F4F6; color:#374151; }
+            .acct-btn-ghost:hover { background:#E5E7EB; }
+            .acct-btn-danger { background:#fff; color:#DC2626; border:1.5px solid #FECACA; }
+            .acct-btn-danger:hover { background:#FEF2F2; }
+            @media (max-width: 480px) {
+                .acct-info { grid-template-columns:1fr; }
+                .acct-avatar { width:56px; height:56px; font-size:20px; }
+                .acct-name { font-size:19px; }
+            }
+        </style>
+        <div class="acct-wrap">
+            <div class="acct-top">
+                <button class="acct-back" onclick="closeLogin(); restoreLoginContainer();"><i class="fa-solid fa-arrow-left"></i> Back to Home</button>
             </div>
-            <div class="dashboard">
-                <p><strong>Email:</strong> ${user.email}</p>
-                <p><strong>Phone:</strong> ${user.phone}</p>
-                <button class="submit-btn" style="margin-top:20px;background:#667085" onclick="logout()">Logout</button>
+            <div class="acct-hero">
+                <div class="acct-avatar">${initials}</div>
+                <div>
+                    <h1 class="acct-name">Welcome, ${user.name}</h1>
+                    <span class="acct-role">${roleLabel}</span>
+                </div>
             </div>
-        `;
-    } else {
-        container.innerHTML = `
-            <button class="back-btn" onclick="closeLogin(); restoreLoginContainer();">← Back to Home</button>
-            <div class="login-brand">
-                <h1>Welcome, ${user.name}</h1>
-                <p>STUDENT ACCOUNT</p>
+            <div class="acct-info">
+                <div class="acct-info-item">
+                    <div class="acct-info-label"><i class="fa-regular fa-envelope"></i> Email</div>
+                    <div class="acct-info-value">${user.email}</div>
+                </div>
+                <div class="acct-info-item">
+                    <div class="acct-info-label"><i class="fa-solid fa-phone"></i> Phone</div>
+                    <div class="acct-info-value">${user.phone || '—'}</div>
+                </div>
             </div>
-            <div class="dashboard">
-                <p><strong>Email:</strong> ${user.email}</p>
-                <p><strong>Phone:</strong> ${user.phone}</p>
-                <a href="/profile.html" class="submit-btn" style="display:block; text-align:center; margin-bottom:10px; background:var(--coral); text-decoration:none;">Complete Profile & KYC</a>
-                <button class="submit-btn" style="background:#667085" onclick="logout()">Logout</button>
+            <div class="acct-actions">
+                ${user.role === 'owner' ? '' : `
+                <a href="/profile.html" class="acct-btn acct-btn-primary">
+                    <i class="fa-solid fa-id-card"></i> Complete Profile &amp; KYC
+                </a>`}
+                <button class="acct-btn acct-btn-ghost" onclick="closeLogin(); scrollToPG();">
+                    <i class="fa-solid fa-magnifying-glass"></i> Explore PGs
+                </button>
+                <button class="acct-btn acct-btn-danger" onclick="logout()">
+                    <i class="fa-solid fa-right-from-bracket"></i> Logout
+                </button>
             </div>
-        `;
-    }
+        </div>
+    `;
 }
 
 // Ensure --coral exists or fallback to brand highlight
