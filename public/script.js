@@ -294,18 +294,25 @@ async function requestOtp() {
     try {
         btn.disabled = true;
         btn.textContent = "Sending...";
-        const res = await API('auth/send-otp', { method: 'POST', body: { email } });
 
-        if (res.demoOtp) {
-            alert(`OTP generated: ${res.demoOtp} (Email server offline, demo OTP shown)`);
-            const otpInput = document.getElementById("registerOtp");
-            if (otpInput) otpInput.value = res.demoOtp;
-        } else {
-            alert("OTP sent to your email address!");
-        }
+        const res = await API('auth/send-otp', { method: 'POST', body: { email } });
+        alert("OTP sent to your email address!");
+
+        // Cooldown timer
+        btn.disabled = true;
+        let timeLeft = 60;
+        const timer = setInterval(() => {
+            timeLeft--;
+            btn.textContent = `Resend in ${timeLeft}s`;
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                btn.disabled = false;
+                btn.textContent = "Send OTP";
+            }
+        }, 1000);
+
     } catch (e) {
         alert(e.error || 'Failed to send OTP.');
-    } finally {
         btn.disabled = false;
         btn.textContent = "Send OTP";
     }
@@ -327,8 +334,13 @@ async function handleRegister(event) {
         return;
     }
 
+    if (!otp || otp.length !== 6) {
+        alert("Please enter a valid 6-digit OTP.");
+        return;
+    }
+
     const regData = {
-        name, email, phone, password, role: currentRole,
+        name, email, phone, password, role: currentRole, otp,
         propertyName: currentRole === 'owner' ? propertyName : '',
         propertyCity: currentRole === 'owner' ? propertyCity : ''
     };
@@ -338,18 +350,19 @@ async function handleRegister(event) {
         btn.disabled = true;
         btn.textContent = "Creating Account...";
 
-        // 1. Verify OTP
-        const verifyRes = await API('auth/verify-otp', { method: 'POST', body: { email, otp } });
-
-        // 2. Register
-        await API('auth/register', {
+        // Register directly with OTP
+        const res = await API('auth/register', {
             method: 'POST',
-            body: { ...regData, otpVerificationToken: verifyRes.verificationToken }
+            body: regData
         });
 
-        alert("Registration successful! Please login.");
+        localStorage.setItem('roomzyToken', res.token);
+        localStorage.setItem('roomzyUser', JSON.stringify(res.user));
+        alert("Registration successful!");
         document.getElementById("registrationForm").reset();
-        backToLoginForm();
+        closeLogin();
+        updateHeaderAccount();
+        showAccountDashboard(res.user);
     } catch (e) {
         alert(e.error || 'Registration failed');
     } finally {

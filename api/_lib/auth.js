@@ -202,11 +202,20 @@ async function sendOtpViaEmail(email, otp) {
     });
 }
 
+// In-memory store for OTP cooldowns (email -> lastSentAt)
+const otpCooldowns = new Map();
+
 async function sendOtp(body) {
     const trimmedEmail = ((body && body.email) || '').trim().toLowerCase();
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
         return { status: 400, json: { error: 'Enter a valid email address.' } };
+    }
+
+    // Check cooldown (60 seconds)
+    const lastSent = otpCooldowns.get(trimmedEmail);
+    if (lastSent && (Date.now() - lastSent < 60000)) {
+        return { status: 429, json: { error: 'Please wait 60 seconds before requesting another OTP.' } };
     }
 
     const otp = String(crypto.randomInt(100000, 1000000)); // 6-digit OTP
@@ -216,6 +225,7 @@ async function sendOtp(body) {
 
     // Store OTP record keyed by email
     await saveOtpRecord(trimmedEmail, otpHash, expiresAt, now.toISOString());
+    otpCooldowns.set(trimmedEmail, Date.now());
 
     // Send OTP via Email. On failure, log the full error and surface the real message.
     try {
@@ -227,48 +237,54 @@ async function sendOtp(body) {
     }
 }
 
-async function verifyOtp(body) {
-    const trimmedEmail = ((body && body.email) || '').trim().toLowerCase();
-    const trimmedOtp = String((body && body.otp) || '').trim();
+async function verifyOtpInternal(email, otp) {
+    const trimmedEmail = (email || '').trim().toLowerCase();
+    const trimmedOtp = String(otp || '').trim();
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-        return { status: 400, json: { error: 'Enter a valid email address.' } };
-    }
-
-    if (!/^[0-9]{6}$/.test(trimmedOtp)) {
-        return { status: 400, json: { error: 'Enter a valid 6-digit OTP.' } };
+    if (!trimmedEmail || !trimmedOtp) {
+        throw new Error('Email and OTP are required.');
     }
 
     const record = await getOtpRecord(trimmedEmail);
     if (!record) {
-        return { status: 400, json: { error: 'No OTP found for this email address. Please click Send OTP first.' } };
+        throw new Error('No OTP found for this email. Click Send OTP first.');
     }
 
     if (new Date(record.expires_at).getTime() < Date.now()) {
         await deleteOtpRecord(trimmedEmail);
-        return { status: 400, json: { error: 'OTP has expired. Please request a new OTP.' } };
+        throw new Error('OTP has expired. Please request a new one.');
     }
 
     const isValid = await bcrypt.compare(trimmedOtp, record.otp_hash);
     if (!isValid) {
-        return { status: 400, json: { error: 'Invalid OTP! Please check and try again.' } };
+        throw new Error('Invalid OTP! Please check and try again.');
     }
 
     await deleteOtpRecord(trimmedEmail);
+    return true;
+}
 
-    const verificationToken = jwt.sign(
-        { purpose: 'email_otp_verified', email: trimmedEmail },
-        JWT_SECRET,
-        { expiresIn: '15m' }
-    );
+async function verifyOtp(body) {
+    try {
+        const { email, otp } = body || {};
+        await verifyOtpInternal(email, otp);
 
-    return {
-        status: 200,
-        json: {
-            message: 'Email address verified successfully!',
-            verificationToken
-        }
-    };
+        const verificationToken = jwt.sign(
+            { purpose: 'email_otp_verified', email: email.trim().toLowerCase() },
+            JWT_SECRET,
+            { expiresIn: '15m' }
+        );
+
+        return {
+            status: 200,
+            json: {
+                message: 'Email address verified successfully!',
+                verificationToken
+            }
+        };
+    } catch (err) {
+        return { status: 400, json: { error: err.message } };
+    }
 }
 
 async function registerUser(body) {
@@ -278,9 +294,10 @@ async function registerUser(body) {
         phone,
         password,
         role,
+        otp, // User provides OTP directly in registration flow now
         propertyName = '',
         propertyCity = '',
-        otpVerificationToken = ''
+        otpVerificationToken = '' // Keep for backward compatibility or dual-step
     } = body || {};
 
     const trimmedName = (name || '').trim();
@@ -300,16 +317,24 @@ async function registerUser(body) {
         return { status: 400, json: { error: 'Password must contain at least 6 characters.' } };
     }
 
-    if (!otpVerificationToken) {
-        return { status: 400, json: { error: 'Please verify your email via OTP before creating an account.' } };
-    }
-    try {
-        const payload = jwt.verify(otpVerificationToken, JWT_SECRET);
-        if (payload.purpose !== 'email_otp_verified' || payload.email !== normalizedEmail) {
-            return { status: 400, json: { error: 'Email does not match verified OTP. Please verify again.' } };
+    // OTP Verification
+    if (otp) {
+        try {
+            await verifyOtpInternal(normalizedEmail, otp);
+        } catch (err) {
+            return { status: 400, json: { error: err.message } };
         }
-    } catch (_) {
-        return { status: 400, json: { error: 'OTP verification expired or invalid. Please verify your email again.' } };
+    } else if (otpVerificationToken) {
+        try {
+            const payload = jwt.verify(otpVerificationToken, JWT_SECRET);
+            if (payload.purpose !== 'email_otp_verified' || payload.email !== normalizedEmail) {
+                return { status: 400, json: { error: 'Email does not match verified OTP.' } };
+            }
+        } catch (_) {
+            return { status: 400, json: { error: 'OTP verification expired or invalid.' } };
+        }
+    } else {
+        return { status: 400, json: { error: 'Please verify your email via OTP.' } };
     }
 
     if (userRole === 'owner' && (!propertyName.trim() || !propertyCity.trim())) {
@@ -318,7 +343,7 @@ async function registerUser(body) {
 
     const existing = await findUserByEmail(normalizedEmail);
     if (existing) {
-        return { status: 409, json: { error: 'User already exists with this email!' } };
+        return { status: 409, json: { error: 'An account with this email already exists.' } };
     }
 
     const passwordHash = await bcrypt.hash(String(password), 10);
@@ -335,11 +360,19 @@ async function registerUser(body) {
         createdAt
     });
 
+    const user = formatUserRow(row);
+    const token = jwt.sign(
+        { id: user.id, email: user.email, role: user.role },
+        JWT_SECRET,
+        { expiresIn: '7d' }
+    );
+
     return {
         status: 201,
         json: {
-            message: 'Registration successful! Please login.',
-            user: formatUserRow(row)
+            message: 'Registration successful!',
+            token,
+            user
         }
     };
 }
