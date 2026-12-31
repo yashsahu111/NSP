@@ -52,18 +52,60 @@ async function setCurrentUser(user) {
     localStorage.setItem('roomzyUser', JSON.stringify(user));
 }
 
+let LOGIN_CONTAINER_HTML = null;
+
+function captureLoginContainer() {
+    const container = document.querySelector('.login-container');
+    if (container && LOGIN_CONTAINER_HTML === null) {
+        LOGIN_CONTAINER_HTML = container.innerHTML;
+    }
+}
+
+function restoreLoginContainer() {
+    const container = document.querySelector('.login-container');
+    if (container && LOGIN_CONTAINER_HTML !== null) {
+        container.innerHTML = LOGIN_CONTAINER_HTML;
+    }
+}
+
+function showToast(message, type = 'success') {
+    let toast = document.getElementById('roomzyToast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'roomzyToast';
+        toast.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:99999;padding:12px 20px;border-radius:10px;font-size:14px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,0.15);transition:opacity .3s;';
+        document.body.appendChild(toast);
+    }
+    toast.style.background = type === 'error' ? '#fef2f2' : '#fff5f2';
+    toast.style.color = type === 'error' ? '#b91c1c' : '#E86F51';
+    toast.style.border = '1px solid ' + (type === 'error' ? '#fecaca' : '#f5c2b4');
+    toast.textContent = message;
+    toast.style.opacity = '1';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 2500);
+}
+
 async function logout() {
     try {
         await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
     } catch (_) { /* ignore network issues */ }
-    localStorage.removeItem('roomzyUser');
-    localStorage.removeItem('roomzyToken');
+
+    // Clear all storage & state
+    try { localStorage.clear(); } catch (_) {}
+    try { sessionStorage.clear(); } catch (_) {}
+    currentRole = "";
+
+    // Restore pristine login form markup
+    restoreLoginContainer();
+
     closeLogin();
     updateHeaderAccount();
-    alert('You have been logged out.');
+
+    showToast('You have been logged out.');
 }
 
 window.addEventListener('load', () => {
+    captureLoginContainer();
     updateHeaderAccount();
     loadProperties();
     populatePopularGrid();
@@ -81,6 +123,37 @@ function updateHeaderAccount() {
         btn.innerHTML = 'Sign in';
         btn.setAttribute('onclick', 'openLogin()');
         btn.removeAttribute('title');
+    }
+
+    // Update menu-dropdown links dynamically
+    const menuDropdown = document.getElementById('menuDropdown');
+    if (menuDropdown) {
+        const existingAccountLinks = menuDropdown.querySelectorAll('.account-specific-link');
+        existingAccountLinks.forEach(link => link.remove());
+
+        if (user) {
+            const profileLink = document.createElement('a');
+            profileLink.href = '/profile.html';
+            profileLink.textContent = 'My Profile / KYC';
+            profileLink.className = 'account-specific-link';
+
+            const logoutLink = document.createElement('a');
+            logoutLink.href = '#';
+            logoutLink.textContent = 'Logout';
+            logoutLink.className = 'account-specific-link';
+            logoutLink.onclick = (e) => { e.preventDefault(); logout(); };
+
+            // Insert before the last item or append
+            menuDropdown.appendChild(profileLink);
+            menuDropdown.appendChild(logoutLink);
+
+            // Also update the sign in link in menu if present
+            const signInLink = Array.from(menuDropdown.children).find(el => el.textContent === 'Sign in');
+            if (signInLink) signInLink.style.display = 'none';
+        } else {
+            const signInLink = Array.from(menuDropdown.children).find(el => el.textContent === 'Sign in');
+            if (signInLink) signInLink.style.display = '';
+        }
     }
 }
 
@@ -439,7 +512,7 @@ function showAccountDashboard(user) {
 
     if (user.role === 'owner') {
         container.innerHTML = `
-            <button class="back-btn" onclick="closeLogin()">← Back to Home</button>
+            <button class="back-btn" onclick="closeLogin(); restoreLoginContainer();">← Back to Home</button>
             <div class="login-brand">
                 <h1>Welcome, ${user.name}</h1>
                 <p>PG OWNER DASHBOARD</p>
@@ -452,7 +525,7 @@ function showAccountDashboard(user) {
         `;
     } else {
         container.innerHTML = `
-            <button class="back-btn" onclick="closeLogin()">← Back to Home</button>
+            <button class="back-btn" onclick="closeLogin(); restoreLoginContainer();">← Back to Home</button>
             <div class="login-brand">
                 <h1>Welcome, ${user.name}</h1>
                 <p>STUDENT ACCOUNT</p>
