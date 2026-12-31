@@ -3,50 +3,417 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Profile | RoomZy</title>
+    <title>Student Profile &amp; KYC | RoomZy</title>
     <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        .profile-container { max-width: 800px; margin: 40px auto; padding: 20px; }
-        .card { background: white; padding: 24px; border-radius: 16px; border: 1px solid #E5E7EB; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-        .progress-bar { height: 10px; background: #eee; border-radius: 5px; overflow: hidden; margin-bottom: 20px; }
-        .progress-fill { height: 100%; background: #E86F51; transition: width 0.3s; }
-        .form-group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; font-weight: 500; }
-        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; }
-        .save-btn { background: #E86F51; color: white; padding: 12px 24px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; width: 100%; }
-        .collapsible { cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+        :root { --coral: #E86F51; --coral-soft: #FFF5F2; }
+        * { box-sizing: border-box; }
+        body { background: #F4F4F6; margin: 0; }
+        .pk-header {
+            background: #fff; border-bottom: 1px solid #E5E7EB; padding: 14px 20px;
+            display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10;
+        }
+        .pk-brand { font-size: 22px; font-weight: 800; color: var(--coral); text-decoration: none; }
+        .pk-back { font-size: 14px; color: #374151; text-decoration: none; font-weight: 600; }
+        .pk-wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 120px; }
+        .pk-title { font-size: 24px; font-weight: 700; color: #1F2937; margin: 0 0 4px; }
+        .pk-sub { color: #6B7280; font-size: 14px; margin: 0 0 20px; }
+        .pk-progress-box { background: #fff; border: 1px solid #E5E7EB; border-radius: 14px; padding: 16px; margin-bottom: 20px; }
+        .pk-progress-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .pk-progress-label { font-weight: 600; color: #1F2937; font-size: 15px; }
+        .pk-badge { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+        .pk-badge.incomplete { background: #FEF3C7; color: #92400E; }
+        .pk-badge.submitted { background: var(--coral-soft); color: var(--coral); }
+        .pk-badge.verified { background: #DCFCE7; color: #166534; }
+        .pk-progress-bar { height: 10px; background: #F3F4F6; border-radius: 6px; overflow: hidden; }
+        .pk-progress-fill { height: 100%; background: var(--coral); transition: width .4s; }
+        .pk-card { background: #fff; border: 1px solid #E5E7EB; border-radius: 16px; margin-bottom: 16px; overflow: hidden; }
+        .pk-card-head {
+            padding: 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+        }
+        .pk-card-head h3 { margin: 0; font-size: 16px; font-weight: 700; color: #1F2937; }
+        .pk-card-head span { color: var(--coral); font-size: 13px; }
+        .pk-card-body { padding: 0 16px 16px; display: block; }
+        .pk-card.collapsed .pk-card-body { display: none; }
+        .pk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .pk-field { display: flex; flex-direction: column; gap: 4px; }
+        .pk-field.full { grid-column: 1 / -1; }
+        .pk-label { font-size: 13px; font-weight: 600; color: #374151; }
+        .pk-input {
+            width: 100%; padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 8px;
+            font-size: 14px; font-family: inherit; background: #fff;
+        }
+        .pk-input:focus { outline: none; border-color: var(--coral); box-shadow: 0 0 0 3px rgba(232,111,81,.15); }
+        .pk-note { font-size: 12px; color: #B45309; background: #FFFBEB; border: 1px solid #FDE68A; padding: 8px 10px; border-radius: 8px; margin-top: 6px; }
+        .pk-upload-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .pk-upload-preview { width: 72px; height: 72px; border-radius: 10px; border: 1px solid #E5E7EB; object-fit: cover; background: #F9FAFB; }
+        .pk-upload-btn {
+            padding: 8px 14px; border: 1px dashed var(--coral); color: var(--coral); background: var(--coral-soft);
+            border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+        }
+        .pk-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: #374151; line-height: 1.5; }
+        .pk-consent input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--coral); }
+        .pk-save-bar {
+            position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #E5E7EB;
+            padding: 12px 16px; display: flex; justify-content: center; z-index: 20;
+        }
+        .pk-save-inner { width: 100%; max-width: 720px; }
+        .pk-save-btn {
+            width: 100%; background: var(--coral); color: #fff; border: none; padding: 14px;
+            border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer;
+        }
+        .pk-save-btn:disabled { opacity: .65; cursor: not-allowed; }
+        .pk-error { color: #DC2626; font-size: 13px; margin-top: 8px; min-height: 0; }
+        .pk-toast {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            background: var(--coral-soft); color: var(--coral); border: 1px solid #F5C2B4;
+            padding: 12px 20px; border-radius: 10px; font-weight: 600; font-size: 14px;
+            box-shadow: 0 4px 12px rgba(0,0,0,.12); z-index: 50; display: none;
+        }
+        @media (max-width: 600px) {
+            .pk-grid { grid-template-columns: 1fr; }
+            .pk-title { font-size: 20px; }
+        }
     </style>
 </head>
 <body>
-    <div class="profile-container">
-        <h1>Student Profile</h1>
-        <div class="progress-bar"><div id="progressFill" class="progress-fill" style="width: 0%"></div></div>
-        <p id="completionText">0% Complete</p>
+    <header class="pk-header">
+        <a href="/" class="pk-brand">RoomZy</a>
+        <a href="/" class="pk-back" onclick="goBack()">← Back to Home</a>
+    </header>
 
-        <form id="profileForm">
-            <!-- Sections go here -->
-            <div class="card">
-                <h3>Personal Details</h3>
-                <div class="form-group"><label>Full Legal Name</label><input type="text" id="full_legal_name" required></div>
-                <!-- ... other fields ... -->
+    <div class="pk-wrap">
+        <h1 class="pk-title">Student Profile &amp; KYC Verification</h1>
+        <p class="pk-sub">Complete your details to verify your student status for PG bookings.</p>
+
+        <div class="pk-progress-box">
+            <div class="pk-progress-top">
+                <span class="pk-progress-label" id="pkPercent">0% Complete</span>
+                <span class="pk-badge incomplete" id="pkBadge">Incomplete</span>
             </div>
-            <button type="submit" class="save-btn" id="saveBtn">Save Profile</button>
+            <div class="pk-progress-bar"><div class="pk-progress-fill" id="pkFill" style="width:0%"></div></div>
+        </div>
+
+        <form id="profileForm" novalidate>
+            <!-- 1. PERSONAL DETAILS -->
+            <div class="pk-card">
+                <div class="pk-card-head" onclick="toggleCard(this)">
+                    <h3>1. Personal Details</h3><span>▾</span>
+                </div>
+                <div class="pk-card-body">
+                    <div class="pk-grid">
+                        <div class="pk-field full"><label class="pk-label">Full Legal Name *</label>
+                            <input class="pk-input" type="text" id="full_legal_name" required></div>
+                        <div class="pk-field"><label class="pk-label">Date of Birth *</label>
+                            <input class="pk-input" type="date" id="dob" required></div>
+                        <div class="pk-field"><label class="pk-label">Gender *</label>
+                            <select class="pk-input" id="gender" required>
+                                <option value="">Select</option><option>Male</option><option>Female</option><option>Other</option>
+                            </select></div>
+                        <div class="pk-field"><label class="pk-label">Phone *</label>
+                            <input class="pk-input" type="tel" id="phone" required></div>
+                        <div class="pk-field"><label class="pk-label">Email *</label>
+                            <input class="pk-input" type="email" id="email" required></div>
+                        <div class="pk-field full"><label class="pk-label">Permanent Address *</label>
+                            <input class="pk-input" type="text" id="permanent_address" required></div>
+                        <div class="pk-field"><label class="pk-label">City *</label>
+                            <input class="pk-input" type="text" id="city" required></div>
+                        <div class="pk-field"><label class="pk-label">State *</label>
+                            <input class="pk-input" type="text" id="state" required></div>
+                        <div class="pk-field"><label class="pk-label">PIN Code *</label>
+                            <input class="pk-input" type="text" id="pincode" maxlength="6" required></div>
+                        <div class="pk-field"><label class="pk-label">Nationality</label>
+                            <input class="pk-input" type="text" id="nationality" value="Indian"></div>
+                        <div class="pk-field full">
+                            <label class="pk-label">Passport Size Photo *</label>
+                            <div class="pk-upload-row">
+                                <img id="photoPreview" class="pk-upload-preview" alt="Photo preview">
+                                <input type="file" id="photoFile" accept="image/*" style="display:none">
+                                <button type="button" class="pk-upload-btn" onclick="document.getElementById('photoFile').click()">Upload Photo</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. GOVERNMENT ID / KYC -->
+            <div class="pk-card">
+                <div class="pk-card-head" onclick="toggleCard(this)">
+                    <h3>2. Government ID / KYC</h3><span>▾</span>
+                </div>
+                <div class="pk-card-body">
+                    <div class="pk-grid">
+                        <div class="pk-field"><label class="pk-label">ID Type *</label>
+                            <select class="pk-input" id="id_type" required>
+                                <option value="">Select ID Type</option>
+                                <option value="aadhaar">Aadhaar</option>
+                                <option value="passport">Passport</option>
+                                <option value="driving_licence">Driving Licence</option>
+                                <option value="voter_id">Voter ID</option>
+                            </select></div>
+                        <div class="pk-field"><label class="pk-label">ID Number *</label>
+                            <input class="pk-input" type="text" id="id_number_last4" required></div>
+                        <div class="pk-field full" id="aadhaarNote" style="display:none">
+                            <div class="pk-note">For your safety, we recommend uploading a <strong>Masked Aadhaar</strong> (where the first 8 digits are hidden). We only store the last 4 digits.</div>
+                        </div>
+                        <div class="pk-field full">
+                            <label class="pk-label">ID Front *</label>
+                            <div class="pk-upload-row">
+                                <img id="idFrontPreview" class="pk-upload-preview" alt="ID front preview">
+                                <input type="file" id="idFrontFile" accept="image/*,application/pdf" style="display:none">
+                                <button type="button" class="pk-upload-btn" onclick="document.getElementById('idFrontFile').click()">Upload Front</button>
+                            </div>
+                        </div>
+                        <div class="pk-field full">
+                            <label class="pk-label">ID Back *</label>
+                            <div class="pk-upload-row">
+                                <img id="idBackPreview" class="pk-upload-preview" alt="ID back preview">
+                                <input type="file" id="idBackFile" accept="image/*,application/pdf" style="display:none">
+                                <button type="button" class="pk-upload-btn" onclick="document.getElementById('idBackFile').click()">Upload Back</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. ACADEMIC -->
+            <div class="pk-card">
+                <div class="pk-card-head" onclick="toggleCard(this)">
+                    <h3>3. Academic / Student Verification</h3><span>▾</span>
+                </div>
+                <div class="pk-card-body">
+                    <div class="pk-grid">
+                        <div class="pk-field full"><label class="pk-label">College / Coaching Name *</label>
+                            <input class="pk-input" type="text" id="college_name" required></div>
+                        <div class="pk-field"><label class="pk-label">Course / Branch *</label>
+                            <input class="pk-input" type="text" id="course_branch" required></div>
+                        <div class="pk-field"><label class="pk-label">Year of Study *</label>
+                            <input class="pk-input" type="text" id="year_of_study" required></div>
+                        <div class="pk-field"><label class="pk-label">Enrollment / ID No. *</label>
+                            <input class="pk-input" type="text" id="enrollment_number" required></div>
+                        <div class="pk-field full"><label class="pk-label">College Address *</label>
+                            <input class="pk-input" type="text" id="college_address" required></div>
+                        <div class="pk-field full">
+                            <label class="pk-label">College ID Card *</label>
+                            <div class="pk-upload-row">
+                                <img id="collegeIdPreview" class="pk-upload-preview" alt="College ID preview">
+                                <input type="file" id="collegeIdFile" accept="image/*,application/pdf" style="display:none">
+                                <button type="button" class="pk-upload-btn" onclick="document.getElementById('collegeIdFile').click()">Upload College ID</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. GUARDIAN & EMERGENCY -->
+            <div class="pk-card">
+                <div class="pk-card-head" onclick="toggleCard(this)">
+                    <h3>4. Parent / Guardian &amp; Emergency Contact</h3><span>▾</span>
+                </div>
+                <div class="pk-card-body">
+                    <div class="pk-grid">
+                        <div class="pk-field"><label class="pk-label">Guardian Name *</label>
+                            <input class="pk-input" type="text" id="guardian_name" required></div>
+                        <div class="pk-field"><label class="pk-label">Relation *</label>
+                            <select class="pk-input" id="guardian_relation" required>
+                                <option value="">Select</option><option value="father">Father</option><option value="mother">Mother</option><option value="guardian">Guardian</option>
+                            </select></div>
+                        <div class="pk-field"><label class="pk-label">Guardian Phone *</label>
+                            <input class="pk-input" type="tel" id="guardian_phone" required></div>
+                        <div class="pk-field full" style="border-top:1px solid #F3F4F6; padding-top:12px; margin-top:4px;"><label class="pk-label" style="font-size:14px;color:#1F2937">Emergency Contact</label></div>
+                        <div class="pk-field"><label class="pk-label">Emergency Name *</label>
+                            <input class="pk-input" type="text" id="emergency_name" required></div>
+                        <div class="pk-field"><label class="pk-label">Relation *</label>
+                            <input class="pk-input" type="text" id="emergency_relation" required></div>
+                        <div class="pk-field"><label class="pk-label">Emergency Phone *</label>
+                            <input class="pk-input" type="tel" id="emergency_phone" required></div>
+                        <div class="pk-field"><label class="pk-label">Local Guardian Name</label>
+                            <input class="pk-input" type="text" id="local_guardian_name"></div>
+                        <div class="pk-field"><label class="pk-label">Local Guardian Phone</label>
+                            <input class="pk-input" type="tel" id="local_guardian_phone"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. OPTIONAL & CONSENT -->
+            <div class="pk-card">
+                <div class="pk-card-head" onclick="toggleCard(this)">
+                    <h3>5. Optional Details &amp; Consent</h3><span>▾</span>
+                </div>
+                <div class="pk-card-body">
+                    <div class="pk-grid">
+                        <div class="pk-field"><label class="pk-label">Blood Group</label>
+                            <select class="pk-input" id="blood_group">
+                                <option value="">Select</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+                            </select></div>
+                        <div class="pk-field"><label class="pk-label">Vehicle Type</label>
+                            <select class="pk-input" id="vehicle_type">
+                                <option value="">No Vehicle</option><option>Bicycle</option><option>Motorcycle</option><option>Scooter</option><option>Car</option>
+                            </select></div>
+                        <div class="pk-field" id="vehicleNumberWrap" style="display:none"><label class="pk-label">Vehicle Registration No.</label>
+                            <input class="pk-input" type="text" id="vehicle_number"></div>
+                        <div class="pk-field full" style="margin-top:8px">
+                            <label class="pk-consent">
+                                <input type="checkbox" id="consent_accepted">
+                                <span>I consent to RoomZy securely sharing these details with my PG owner and local police for tenant verification.</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pk-error" id="pkError"></div>
         </form>
     </div>
-    <script src="script.js"></script>
+
+    <div class="pk-save-bar">
+        <div class="pk-save-inner">
+            <button type="button" class="pk-save-btn" id="pkSaveBtn" onclick="saveProfile()">Save Profile</button>
+        </div>
+    </div>
+
+    <div class="pk-toast" id="pkToast"></div>
+
     <script>
-        async function loadProfile() {
-            const token = localStorage.getItem('roomzyToken');
-            const res = await fetch('/api/student/profile', { headers: { 'Authorization': `Bearer ${token}` } });
-            const data = await res.json();
-            if (data.profile) {
-                // Populate fields
-            }
+        const API_BASE = '/api';
+        const token = localStorage.getItem('roomzyToken');
+        if (!token) { window.location.href = '/'; }
+
+        function toggleCard(head) { head.parentElement.classList.toggle('collapsed'); }
+
+        function showError(msg) {
+            document.getElementById('pkError').textContent = msg || '';
         }
-        document.getElementById('profileForm').onsubmit = async (e) => {
-            e.preventDefault();
-            // Collect data and PUT
-        };
+
+        function showToast(msg) {
+            const t = document.getElementById('pkToast');
+            t.textContent = msg; t.style.display = 'block';
+            setTimeout(() => { t.style.display = 'none'; }, 3000);
+        }
+
+        // Show Aadhaar note when Aadhaar selected
+        document.getElementById('id_type').addEventListener('change', function() {
+            document.getElementById('aadhaarNote').style.display = this.value === 'aadhaar' ? 'block' : 'none';
+        });
+
+        // Show vehicle number input when vehicle selected
+        document.getElementById('vehicle_type').addEventListener('change', function() {
+            document.getElementById('vehicleNumberWrap').style.display = this.value ? 'block' : 'none';
+        });
+
+        // File upload helpers
+        const uploadedPaths = {};
+        async function handleUpload(inputId, docType, previewId) {
+            const file = document.getElementById(inputId).files[0];
+            if (!file) return;
+            if (file.size > 5 * 1024 * 1024) { showError('File too large. Max 5MB.'); return; }
+            const reader = new FileReader();
+            reader.onload = async () => {
+                try {
+                    showError('');
+                    const res = await fetch(`${API_BASE}/student?action=upload-doc`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                        body: JSON.stringify({ docType, fileBase64: reader.result, ext: file.name.split('.').pop() })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || 'Upload failed');
+                    uploadedPaths[docType] = data.path;
+                    if (previewId) document.getElementById(previewId).src = data.signedUrl;
+                } catch (e) { showError(e.message); }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        document.getElementById('photoFile').addEventListener('change', () => handleUpload('photoFile', 'photo', 'photoPreview'));
+        document.getElementById('idFrontFile').addEventListener('change', () => handleUpload('idFrontFile', 'id_front', 'idFrontPreview'));
+        document.getElementById('idBackFile').addEventListener('change', () => handleUpload('idBackFile', 'id_back', 'idBackPreview'));
+        document.getElementById('collegeIdFile').addEventListener('change', () => handleUpload('collegeIdFile', 'college_id', 'collegeIdPreview'));
+
+        function val(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+
+        async function saveProfile() {
+            showError('');
+            const consent = document.getElementById('consent_accepted').checked;
+            const payload = {
+                full_legal_name: val('full_legal_name'), dob: val('dob'), gender: val('gender'),
+                phone: val('phone'), email: val('email'), permanent_address: val('permanent_address'),
+                city: val('city'), state: val('state'), pincode: val('pincode'), nationality: val('nationality') || 'Indian',
+                photo_url: uploadedPaths.photo || undefined,
+                id_type: val('id_type'), id_number_last4: val('id_number_last4'),
+                id_front_path: uploadedPaths.id_front || undefined, id_back_path: uploadedPaths.id_back || undefined,
+                college_name: val('college_name'), course_branch: val('course_branch'), year_of_study: val('year_of_study'),
+                enrollment_number: val('enrollment_number'), college_address: val('college_address'),
+                college_id_path: uploadedPaths.college_id || undefined,
+                guardian_name: val('guardian_name'), guardian_relation: val('guardian_relation'), guardian_phone: val('guardian_phone'),
+                emergency_name: val('emergency_name'), emergency_relation: val('emergency_relation'), emergency_phone: val('emergency_phone'),
+                local_guardian_name: val('local_guardian_name') || null, local_guardian_phone: val('local_guardian_phone') || null,
+                blood_group: val('blood_group') || null, vehicle_type: val('vehicle_type') || null,
+                vehicle_number: val('vehicle_number') || null, consent_accepted: consent
+            };
+
+            // Remove undefined so we don't overwrite existing paths
+            Object.keys(payload).forEach(k => { if (payload[k] === undefined) delete payload[k]; });
+
+            const btn = document.getElementById('pkSaveBtn');
+            btn.disabled = true; btn.textContent = 'Saving...';
+            try {
+                const res = await fetch(`${API_BASE}/student?action=profile`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Save failed');
+                updateProgress(data.profile.profile_completion, data.profile.kyc_status);
+                showToast('Profile saved successfully!');
+            } catch (e) { showError(e.message); }
+            finally { btn.disabled = false; btn.textContent = 'Save Profile'; }
+        }
+
+        function updateProgress(pct, status) {
+            document.getElementById('pkPercent').textContent = pct + '% Complete';
+            document.getElementById('pkFill').style.width = pct + '%';
+            const badge = document.getElementById('pkBadge');
+            const labels = { incomplete: 'Incomplete', submitted: 'Submitted', verified: 'Verified' };
+            badge.textContent = labels[status] || 'Incomplete';
+            badge.className = 'pk-badge ' + (status || 'incomplete');
+        }
+
+        // Load existing profile on page load
+        async function loadProfile() {
+            const user = JSON.parse(localStorage.getItem('roomzyUser') || '{}');
+            try {
+                const res = await fetch(`${API_BASE}/student?action=profile`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (res.status === 401) { localStorage.clear(); window.location.href = '/'; return; }
+                const data = await res.json();
+                if (data.profile) {
+                    const p = data.profile;
+                    Object.keys(p).forEach(k => {
+                        const el = document.getElementById(k);
+                        if (el) el.value = p[k] || '';
+                    });
+                    document.getElementById('consent_accepted').checked = !!p.consent_accepted;
+                    if (p.photo_signed) document.getElementById('photoPreview').src = p.photo_signed;
+                    if (p.id_front_signed) document.getElementById('idFrontPreview').src = p.id_front_signed;
+                    if (p.id_back_signed) document.getElementById('idBackPreview').src = p.id_back_signed;
+                    if (p.college_id_signed) document.getElementById('collegeIdPreview').src = p.college_id_signed;
+                    if (p.id_type === 'aadhaar') document.getElementById('aadhaarNote').style.display = 'block';
+                    if (p.vehicle_type) document.getElementById('vehicleNumberWrap').style.display = 'block';
+                    updateProgress(p.profile_completion || 0, p.kyc_status || 'incomplete');
+                }
+                // Pre-fill from account
+                if (!val('full_legal_name') && user.name) document.getElementById('full_legal_name').value = user.name;
+                if (!val('email') && user.email) document.getElementById('email').value = user.email;
+                if (!val('phone') && user.phone) document.getElementById('phone').value = user.phone;
+            } catch (e) { console.error(e); }
+        }
+
+        function goBack() { window.location.href = '/'; }
+
         loadProfile();
     </script>
 </body>

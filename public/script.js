@@ -533,11 +533,15 @@ function showAccountDashboard(user) {
             <div class="dashboard">
                 <p><strong>Email:</strong> ${user.email}</p>
                 <p><strong>Phone:</strong> ${user.phone}</p>
-                <button class="submit-btn" onclick="logout()">Logout</button>
+                <a href="/profile.html" class="submit-btn" style="display:block; text-align:center; margin-bottom:10px; background:var(--coral); text-decoration:none;">Complete Profile & KYC</a>
+                <button class="submit-btn" style="background:#667085" onclick="logout()">Logout</button>
             </div>
         `;
     }
 }
+
+// Ensure --coral exists or fallback to brand highlight
+document.documentElement.style.setProperty('--coral', '#E86F51');
 
 // ================= MENU & SCROLL =================
 
