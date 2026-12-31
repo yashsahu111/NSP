@@ -5,7 +5,6 @@ import { dirname, join } from 'path';
 import propertiesRoutes from './properties.js';
 import usersRoutes from './users.js';
 import bookingsRoutes from './bookings.js';
-import whatsappRoutes from './whatsapp.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -21,7 +20,6 @@ app.use(express.static(join(__dirname, '../public')));
 app.use('/api/properties', propertiesRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/bookings', bookingsRoutes);
-app.use('/api/whatsapp', whatsappRoutes);
 
 // Auth routes (Dynamic import for auth/* handlers)
 app.all('/api/auth/:action', async (req, res) => {

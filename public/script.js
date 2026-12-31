@@ -365,15 +365,15 @@ async function handleLogin(event, role) {
     const password = document.getElementById(`${role}Password`).value;
 
     try {
-        const { token, user } = await API('users?action=login', {
+        const res = await API('auth/login', {
             method: 'POST',
-            body: { email, password },
+            body: { email, password, role },
         });
-        localStorage.setItem('roomzyToken', token);
-        localStorage.setItem('roomzyUser', JSON.stringify(user));
+        localStorage.setItem('roomzyToken', res.token);
+        localStorage.setItem('roomzyUser', JSON.stringify(res.user));
         closeLogin();
         updateHeaderAccount();
-        showAccountDashboard(user);
+        showAccountDashboard(res.user);
     } catch (e) {
         alert(e.error || 'Invalid email or password');
     }
