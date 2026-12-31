@@ -562,6 +562,43 @@ async function getAuthenticatedUser(authHeader) {
     }
 }
 
+async function syncOAuthUser(body) {
+    const { email, name, avatar_url } = body || {};
+    const normalizedEmail = (email || '').trim().toLowerCase();
+    if (!normalizedEmail) {
+        return { status: 400, json: { error: 'Email is required.' } };
+    }
+
+    let user = await findUserByEmail(normalizedEmail);
+    if (!user) {
+        const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+        const createdAt = new Date().toISOString();
+        const row = await insertUser({
+            name: name || email.split('@')[0],
+            email: normalizedEmail,
+            phone: '',
+            passwordHash,
+            role: 'student',
+            propertyName: '',
+            propertyCity: '',
+            createdAt,
+            avatar_url
+        });
+        user = formatUserRow(row);
+    }
+
+    const token = jwt.sign(
+        { id: user.id, email: user.email, role: user.role },
+        JWT_SECRET,
+        { expiresIn: '7d' }
+    );
+
+    return {
+        status: 200,
+        json: { message: 'OAuth user synced.', token, user }
+    };
+}
+
 export {
     sendOtp,
     verifyOtp,
@@ -569,5 +606,6 @@ export {
     loginUser,
     loginWithOtp,
     verifyLoginOtp,
-    getAuthenticatedUser
+    getAuthenticatedUser,
+    syncOAuthUser
 };

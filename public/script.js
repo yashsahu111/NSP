@@ -89,6 +89,9 @@ async function logout() {
     try {
         await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
     } catch (_) { /* ignore network issues */ }
+    if (supabase) {
+        try { await supabase.auth.signOut(); } catch (_) {}
+    }
 
     // Clear all storage & state
     try { localStorage.clear(); } catch (_) {}
@@ -248,6 +251,68 @@ function populatePopularGrid(data = []) {
 }
 
 // ================= SIGN IN & AUTH =================
+
+const SUPABASE_URL = 'YOUR_SUPABASE_URL_HERE'; // TODO: Verify in Vercel
+const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY_HERE'; // TODO: Verify in Vercel
+
+// Initialize Supabase client
+const supabase = window.supabase && window.supabase.createClient ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+// Handle OAuth callback on page load
+window.addEventListener('load', async () => {
+    updateHeaderAccount();
+    loadProperties();
+    populatePopularGrid();
+
+    // Check for session in URL hash (Supabase OAuth redirect)
+    if (supabase) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) {
+            handleAuthSession(session);
+        }
+
+        // Listen for auth changes
+        supabase.auth.onAuthStateChange((event, session) => {
+            if (event === 'SIGNED_IN' && session) {
+                handleAuthSession(session);
+            }
+        });
+    }
+});
+
+async function handleAuthSession(session) {
+    const user = session.user;
+    // Sync user to our backend
+    try {
+        const res = await API('auth/sync-oauth', {
+            method: 'POST',
+            body: {
+                email: user.email,
+                name: user.user_metadata.full_name || user.email.split('@')[0],
+                avatar_url: user.user_metadata.avatar_url
+            }
+        });
+        localStorage.setItem('roomzyUser', JSON.stringify(res.user));
+        localStorage.setItem('roomzyToken', res.token);
+        updateHeaderAccount();
+        closeLogin();
+        showToast('Successfully signed in with Google!');
+    } catch (e) {
+        console.error('Failed to sync OAuth user', e);
+    }
+}
+
+async function googleLogin() {
+    if (!supabase) {
+        alert('Supabase client not initialized.');
+        return;
+    }
+    const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin }
+    });
+    if (error) alert('Google login failed: ' + error.message);
+}
 
 function openLogin() {
     const homePage = document.getElementById("homePage");
@@ -611,10 +676,7 @@ function scrollToWhyChoose() {
 }
 
 function signInWithGoogle() {
-    alert('Google Sign-In is being set up. Please ensure you have added your Vercel URL to your Supabase/Firebase Auth authorized domains.');
-    // To implement:
-    // 1. Add Supabase/Firebase SDK to the project
-    // 2. call auth.signInWithOAuth({ provider: 'google' })
+    googleLogin();
 }
 
 // ================= BOOKING & DETAILS =================
