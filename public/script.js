@@ -320,6 +320,9 @@ async function requestOtp() {
 
 async function handleRegister(event) {
     event.preventDefault();
+    const errEl = document.getElementById("regError");
+    if (errEl) errEl.textContent = "";
+
     const name = document.getElementById("registerName").value;
     const email = document.getElementById("registerEmail").value;
     const phone = document.getElementById("registerPhone").value;
@@ -330,12 +333,14 @@ async function handleRegister(event) {
     const propertyCity = document.getElementById("propertyCity") ? document.getElementById("propertyCity").value : "";
 
     if (password !== confirmPassword) {
-        alert("Passwords do not match!");
+        if (errEl) errEl.textContent = "Passwords do not match!";
+        else alert("Passwords do not match!");
         return;
     }
 
     if (!otp || otp.length !== 6) {
-        alert("Please enter a valid 6-digit OTP.");
+        if (errEl) errEl.textContent = "Please enter a valid 6-digit OTP.";
+        else alert("Please enter a valid 6-digit OTP.");
         return;
     }
 
@@ -345,8 +350,8 @@ async function handleRegister(event) {
         propertyCity: currentRole === 'owner' ? propertyCity : ''
     };
 
+    const btn = document.getElementById("regBtn");
     try {
-        const btn = document.getElementById("regBtn");
         btn.disabled = true;
         btn.textContent = "Creating Account...";
 
@@ -358,15 +363,16 @@ async function handleRegister(event) {
 
         localStorage.setItem('roomzyToken', res.token);
         localStorage.setItem('roomzyUser', JSON.stringify(res.user));
-        alert("Registration successful!");
         document.getElementById("registrationForm").reset();
         closeLogin();
         updateHeaderAccount();
         showAccountDashboard(res.user);
     } catch (e) {
-        alert(e.error || 'Registration failed');
+        console.error("Registration error:", e);
+        const errMsg = e.error || e.message || 'Registration failed';
+        if (errEl) errEl.textContent = errMsg;
+        else alert(errMsg);
     } finally {
-        const btn = document.getElementById("regBtn");
         btn.disabled = false;
         btn.textContent = "Create Account";
     }
