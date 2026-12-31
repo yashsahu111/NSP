@@ -238,6 +238,21 @@ async function sendOtp(body) {
         return { status: 429, json: { error: 'Please wait 60 seconds before requesting another OTP.' } };
     }
 
+    // UX safeguard: prevent OTP for already registered accounts
+    try {
+        const existingByEmail = await findUserByEmail(trimmedEmail);
+        if (existingByEmail) {
+            return { status: 409, json: { error: 'Account already registered with this email. Please sign in instead.', code: 'ACCOUNT_EXISTS' } };
+        }
+        const phoneRaw = (body && body.phone) ? String(body.phone).trim() : '';
+        if (phoneRaw) {
+            const existingByPhone = await findUserByPhone(phoneRaw);
+            if (existingByPhone) {
+                return { status: 409, json: { error: 'Account already registered with this mobile number. Please sign in instead.', code: 'ACCOUNT_EXISTS' } };
+            }
+        }
+    } catch (_) { /* lookup failure shouldn't block OTP sending */ }
+
     const otp = String(crypto.randomInt(100000, 1000000)); // 6-digit OTP
     const otpHash = await bcrypt.hash(otp, 8);
     const now = new Date();
@@ -363,22 +378,35 @@ async function registerUser(body) {
 
     const existing = await findUserByEmail(normalizedEmail);
     if (existing) {
-        return { status: 409, json: { error: 'An account with this email already exists.' } };
+        return { status: 409, json: { error: 'Account already registered with this email. Please sign in instead.', code: 'ACCOUNT_EXISTS' } };
+    }
+    const existingPhone = await findUserByPhone(trimmedPhone);
+    if (existingPhone) {
+        return { status: 409, json: { error: 'Account already registered with this mobile number. Please sign in instead.', code: 'ACCOUNT_EXISTS' } };
     }
 
     const passwordHash = await bcrypt.hash(String(password), 10);
     const createdAt = new Date().toISOString();
 
-    const row = await insertUser({
-        name: trimmedName,
-        email: normalizedEmail,
-        phone: trimmedPhone,
-        passwordHash,
-        role: userRole,
-        propertyName: userRole === 'owner' ? propertyName.trim() : '',
-        propertyCity: userRole === 'owner' ? propertyCity.trim() : '',
-        createdAt
-    });
+    let row;
+    try {
+        row = await insertUser({
+            name: trimmedName,
+            email: normalizedEmail,
+            phone: trimmedPhone,
+            passwordHash,
+            role: userRole,
+            propertyName: userRole === 'owner' ? propertyName.trim() : '',
+            propertyCity: userRole === 'owner' ? propertyCity.trim() : '',
+            createdAt
+        });
+    } catch (err) {
+        // Supabase/Postgres unique violation
+        if (err && (err.code === '23505' || /duplicate key|unique constraint/i.test(err.message || ''))) {
+            return { status: 409, json: { error: 'Account already registered. Please sign in instead.', code: 'ACCOUNT_EXISTS' } };
+        }
+        throw err;
+    }
 
     const user = formatUserRow(row);
     const token = jwt.sign(

@@ -314,6 +314,7 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
             </div>
             <form id="registrationForm" onsubmit="handleRegister(event)">
                 <div id="regError" style="color: red; margin-bottom: 10px; font-size: 14px;"></div>
+                <div id="regSignInPrompt" style="display:none; color: #dc2626; margin-bottom: 10px; font-size: 14px;">Account already registered. <a href="#" onclick="backToLoginForm(); return false;" style="color:#E86F51; font-weight:600; text-decoration:underline;">Sign In instead</a></div>
                 <label>Full Name</label>
                 <input type="text" id="registerName" placeholder="Enter your full name" required>
                 <label>Email</label>

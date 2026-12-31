@@ -52,7 +52,10 @@ async function setCurrentUser(user) {
     localStorage.setItem('roomzyUser', JSON.stringify(user));
 }
 
-function logout() {
+async function logout() {
+    try {
+        await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+    } catch (_) { /* ignore network issues */ }
     localStorage.removeItem('roomzyUser');
     localStorage.removeItem('roomzyToken');
     closeLogin();
@@ -290,10 +293,16 @@ let pendingRegData = null;
 
 async function requestOtp() {
     const email = document.getElementById("registerEmail").value;
+    const phone = document.getElementById("registerPhone") ? document.getElementById("registerPhone").value : "";
     const btn = document.getElementById("sendOtpBtn");
+    const errEl = document.getElementById("regError");
+    if (errEl) errEl.textContent = "";
+    const promptEl = document.getElementById("regSignInPrompt");
+    if (promptEl) promptEl.style.display = "none";
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        alert("Please enter a valid email address first.");
+        if (errEl) errEl.textContent = "Please enter a valid email address first.";
+        else alert("Please enter a valid email address first.");
         return;
     }
 
@@ -301,7 +310,7 @@ async function requestOtp() {
         btn.disabled = true;
         btn.textContent = "Sending...";
 
-        const res = await API('auth/send-otp', { method: 'POST', body: { email } });
+        const res = await API('auth/send-otp', { method: 'POST', body: { email, phone } });
         alert("OTP sent to your email address!");
 
         // Cooldown timer
@@ -318,7 +327,16 @@ async function requestOtp() {
         }, 1000);
 
     } catch (e) {
-        alert(e.error || 'Failed to send OTP.');
+        console.error("Send OTP error:", e);
+        const errMsg = e.error || e.message || 'Failed to send OTP.';
+        if (errEl) {
+            errEl.textContent = errMsg;
+            if (e.code === 'ACCOUNT_EXISTS' && promptEl) {
+                promptEl.style.display = 'block';
+            }
+        } else {
+            alert(errMsg);
+        }
         btn.disabled = false;
         btn.textContent = "Send OTP";
     }
@@ -376,8 +394,14 @@ async function handleRegister(event) {
     } catch (e) {
         console.error("Registration error:", e);
         const errMsg = e.error || e.message || 'Registration failed';
-        if (errEl) errEl.textContent = errMsg;
-        else alert(errMsg);
+        if (errEl) {
+            errEl.textContent = errMsg;
+            if (e.code === 'ACCOUNT_EXISTS') {
+                document.getElementById('regSignInPrompt').style.display = 'block';
+            }
+        } else {
+            alert(errMsg);
+        }
     } finally {
         btn.disabled = false;
         btn.textContent = "Create Account";
