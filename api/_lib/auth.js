@@ -183,22 +183,42 @@ async function deleteOtpRecord(email) {
  * Throws the underlying error so callers can inspect and report it.
  */
 async function sendOtpViaEmail(email, otp) {
+    const textFallback = `Your RoomZy verification code is ${otp}. It is valid for 5 minutes. If you didn't request this, please ignore this email. © 2026 RoomZy`;
+    const htmlTemplate = `
+        <div style="font-family: 'Inter', Arial, sans-serif; background-color: #F4F4F6; padding: 40px 20px; color: #374151;">
+            <div style="max-width: 480px; margin: 0 auto; background: #ffffff; padding: 32px; border-radius: 16px; border: 1px solid #E5E7EB; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+                <!-- Header -->
+                <div style="text-align: center; margin-bottom: 24px; border-bottom: 1px solid #F3F4F6; padding-bottom: 24px;">
+                    <h1 style="margin: 0; font-size: 24px; font-weight: 800; color: #E86F4B;">RoomZy</h1>
+                    <p style="margin: 4px 0 0; font-size: 14px; color: #6B7280;">Find Your Perfect PG</p>
+                </div>
+
+                <!-- Body -->
+                <h2 style="font-size: 20px; font-weight: 600; color: #1F2937; margin-bottom: 16px;">Verify your email address</h2>
+                <p style="font-size: 16px; line-height: 1.5; margin-bottom: 24px;">Enter this 6-digit code to finish creating your RoomZy student account:</p>
+
+                <!-- OTP Box -->
+                <div style="font-size: 32px; font-weight: 700; color: #1F2937; margin: 24px 0; padding: 16px; background: #FFF5F2; text-align: center; border: 1px solid #F5C2B4; border-radius: 12px; font-family: monospace; letter-spacing: 8px;">
+                    ${otp}
+                </div>
+
+                <p style="font-size: 14px; color: #6B7280; margin-bottom: 24px;">This code expires in <strong>5 minutes</strong>.</p>
+
+                <!-- Footer -->
+                <div style="border-top: 1px solid #F3F4F6; padding-top: 24px; font-size: 12px; color: #9CA3AF; text-align: center;">
+                    <p style="margin: 0 0 8px;">If you didn't request this code, you can safely ignore this email.</p>
+                    <p style="margin: 0;">&copy; 2026 RoomZy · Student PG Finder</p>
+                </div>
+            </div>
+        </div>
+    `;
+
     await transporter.sendMail({
         from: `"RoomZy" <${process.env.EMAIL_FROM}>`,
         to: email,
         subject: "Your RoomZy Verification Code",
-        text: `Your RoomZy verification code is ${otp}. It is valid for 5 minutes. If you didn't request this, ignore this email.`,
-        html: `
-            <div style="font-family: Arial, sans-serif; max-width: 400px; margin: auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
-                <h2 style="color: #333;">Verification Code</h2>
-                <p>Your RoomZy verification code is:</p>
-                <div style="font-size: 24px; font-weight: bold; margin: 20px 0; padding: 10px; background: #f4f4f4; text-align: center; border-radius: 5px;">
-                    ${otp}
-                </div>
-                <p>This code is valid for <strong>5 minutes</strong>.</p>
-                <p style="font-size: 12px; color: #888;">If you didn't request this, please ignore this email.</p>
-            </div>
-        `,
+        text: textFallback,
+        html: htmlTemplate,
     });
 }
 
