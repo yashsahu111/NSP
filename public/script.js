@@ -610,9 +610,11 @@ function scrollToWhyChoose() {
     if (section) section.scrollIntoView({ behavior: "smooth" });
 }
 
-function openAboutModal() {
-    goHome();
-    alert("RoomZy is your trusted companion in finding verified student PGs and co-living spaces across India.");
+function signInWithGoogle() {
+    alert('Google Sign-In is being set up. Please ensure you have added your Vercel URL to your Supabase/Firebase Auth authorized domains.');
+    // To implement:
+    // 1. Add Supabase/Firebase SDK to the project
+    // 2. call auth.signInWithOAuth({ provider: 'google' })
 }
 
 // ================= BOOKING & DETAILS =================
