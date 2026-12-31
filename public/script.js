@@ -254,11 +254,18 @@ function populatePopularGrid(data = []) {
 
 let supabase = null;
 async function initSupabase() {
-    if (supabase) return supabase;
-    const url = window.SUPABASE_URL || 'YOUR_SUPABASE_URL_HERE';
-    const key = window.SUPABASE_ANON_KEY || 'YOUR_SUPABASE_ANON_KEY_HERE';
-    if (window.supabase) {
-        supabase = window.supabase.createClient(url, key);
+    if (supabase !== null) return supabase;
+    try {
+        const url = window.SUPABASE_URL || 'YOUR_SUPABASE_URL_HERE';
+        const key = window.SUPABASE_ANON_KEY || 'YOUR_SUPABASE_ANON_KEY_HERE';
+        if (window.supabase && window.supabase.createClient) {
+            supabase = window.supabase.createClient(url, key);
+        } else {
+            supabase = null;
+        }
+    } catch (e) {
+        console.error('Supabase init failed', e);
+        supabase = null;
     }
     return supabase;
 }
@@ -269,18 +276,22 @@ window.addEventListener('load', async () => {
     loadProperties();
     populatePopularGrid();
 
-    const client = await initSupabase();
-    if (client) {
-        const { data: { session } } = await client.auth.getSession();
-        if (session) {
-            handleAuthSession(session);
-        }
-
-        client.auth.onAuthStateChange((event, session) => {
-            if (event === 'SIGNED_IN' && session) {
+    try {
+        const client = await initSupabase();
+        if (client) {
+            const { data: { session } } = await client.auth.getSession();
+            if (session) {
                 handleAuthSession(session);
             }
-        });
+
+            client.auth.onAuthStateChange((event, session) => {
+                if (event === 'SIGNED_IN' && session) {
+                    handleAuthSession(session);
+                }
+            });
+        }
+    } catch (_) {
+        // Supabase is optional; normal email/password login always works
     }
 });
 
@@ -307,11 +318,12 @@ async function handleAuthSession(session) {
 }
 
 async function googleLogin() {
-    if (!supabase) {
-        alert('Supabase client not initialized.');
+    const client = await initSupabase();
+    if (!client) {
+        alert('Google Sign-In requires Supabase configuration (SUPABASE_URL and SUPABASE_ANON_KEY). Please configure them in your environment or script.');
         return;
     }
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { error } = await client.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: window.location.origin }
     });
@@ -556,7 +568,7 @@ async function handleLogin(event, role) {
     const password = document.getElementById(`${role}Password`).value;
 
     try {
-        const res = await API('auth/login', {
+        const res = await API('auth?action=login', {
             method: 'POST',
             body: { email, password, role },
         });
