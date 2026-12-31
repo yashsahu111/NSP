@@ -252,11 +252,16 @@ function populatePopularGrid(data = []) {
 
 // ================= SIGN IN & AUTH =================
 
-const SUPABASE_URL = 'YOUR_SUPABASE_URL_HERE'; // TODO: Verify in Vercel
-const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY_HERE'; // TODO: Verify in Vercel
-
-// Initialize Supabase client
-const supabase = window.supabase && window.supabase.createClient ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+let supabase = null;
+async function initSupabase() {
+    if (supabase) return supabase;
+    const url = window.SUPABASE_URL || 'YOUR_SUPABASE_URL_HERE';
+    const key = window.SUPABASE_ANON_KEY || 'YOUR_SUPABASE_ANON_KEY_HERE';
+    if (window.supabase) {
+        supabase = window.supabase.createClient(url, key);
+    }
+    return supabase;
+}
 
 // Handle OAuth callback on page load
 window.addEventListener('load', async () => {
@@ -264,15 +269,14 @@ window.addEventListener('load', async () => {
     loadProperties();
     populatePopularGrid();
 
-    // Check for session in URL hash (Supabase OAuth redirect)
-    if (supabase) {
-        const { data: { session } } = await supabase.auth.getSession();
+    const client = await initSupabase();
+    if (client) {
+        const { data: { session } } = await client.auth.getSession();
         if (session) {
             handleAuthSession(session);
         }
 
-        // Listen for auth changes
-        supabase.auth.onAuthStateChange((event, session) => {
+        client.auth.onAuthStateChange((event, session) => {
             if (event === 'SIGNED_IN' && session) {
                 handleAuthSession(session);
             }
