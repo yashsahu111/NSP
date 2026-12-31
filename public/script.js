@@ -284,7 +284,7 @@ async function handleAuthSession(session) {
     const user = session.user;
     // Sync user to our backend
     try {
-        const res = await API('auth/sync-oauth', {
+        const res = await API('auth?action=sync-oauth', {
             method: 'POST',
             body: {
                 email: user.email,

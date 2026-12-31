@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
+import authRoutes from './auth.js';
 import propertiesRoutes from './properties.js';
 import usersRoutes from './users.js';
 import bookingsRoutes from './bookings.js';
@@ -21,16 +22,8 @@ app.use('/api/properties', propertiesRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/bookings', bookingsRoutes);
 
-// Auth routes (Dynamic import for auth/* handlers)
-app.all('/api/auth/:action', async (req, res) => {
-    try {
-        const action = req.params.action;
-        const handler = (await import(`./auth/${action}.js`)).default;
-        return handler(req, res);
-    } catch (e) {
-        return res.status(404).json({error: 'Auth route not found'});
-    }
-});
+// Auth routes (consolidated single function)
+app.use('/api/auth', authRoutes);
 
 // Fallback: serve index.html for any other route
 app.get('*', (req, res) => {
