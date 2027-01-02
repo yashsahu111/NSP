@@ -26,11 +26,28 @@ async function waNotifyBooking(ownerPhone, propertyName, studentName) {
 
 const API = (endpoint, options = {}) => {
   const base = '/api';
-  return fetch(`${base}/${endpoint}`, {
+  const url = endpoint.includes('?') ? `${base}/${endpoint}` : `${base}/${endpoint}`;
+
+  return fetch(url, {
     headers: { 'Content-Type': 'application/json' },
     ...options,
     body: options.body ? JSON.stringify(options.body) : undefined,
-  }).then(r => r.ok ? r.json() : r.json().then(err => Promise.reject(err)));
+  }).then(async (r) => {
+    const contentType = r.headers.get('content-type');
+    if (!r.ok) {
+      let msg = `Error ${r.status}`;
+      if (contentType && contentType.includes('application/json')) {
+        try { const err = await r.json(); msg = err.error || err.message || msg; } catch(_) {}
+      } else {
+        msg = `Server Error: ${r.status} ${r.statusText}`;
+      }
+      throw Object.assign(new Error(msg), { error: msg, code: r.status });
+    }
+    if (contentType && contentType.includes('application/json')) {
+      return await r.json();
+    }
+    return {};
+  });
 };
 
 // ================= PG DATABASE (DEMO) =================
@@ -421,13 +438,7 @@ function showRegister(role) {
 
     if (titleEl) titleEl.textContent = owner ? "PG Owner Registration" : "Student Registration";
     if (subEl) subEl.textContent = owner ? "Register your PG business with ROOMZY." : "Create your student account on ROOMZY.";
-    if (extraEl) extraEl.hidden = !owner;
-
-    // Hidden required inputs block form submission silently — toggle required only for owners.
-    const propNameEl = document.getElementById("propertyName");
-    const propCityEl = document.getElementById("propertyCity");
-    if (propNameEl) propNameEl.required = owner;
-    if (propCityEl) propCityEl.required = owner;
+    if (extraEl) extraEl.hidden = true;
 }
 
 function backToLoginForm() {
