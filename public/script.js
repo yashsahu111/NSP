@@ -104,7 +104,7 @@ function showToast(message, type = 'success') {
 
 async function logout() {
     try {
-        await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+        await fetch('/api/auth?action=logout', { method: 'POST', credentials: 'include' });
     } catch (_) { /* ignore network issues */ }
     if (supabaseClient) {
         try { await supabaseClient.auth.signOut(); } catch (_) {}
@@ -475,7 +475,7 @@ async function requestOtp() {
         btn.disabled = true;
         btn.textContent = "Sending...";
 
-        const res = await API('auth/send-otp', { method: 'POST', body: { email, phone } });
+        const res = await API('auth?action=send-otp', { method: 'POST', body: { email, phone } });
         alert("OTP sent to your email address!");
 
         // Cooldown timer
@@ -545,7 +545,7 @@ async function handleRegister(event) {
         btn.textContent = "Creating Account...";
 
         // Register directly with OTP
-        const res = await API('auth/register', {
+        const res = await API('auth?action=register', {
             method: 'POST',
             body: regData
         });
