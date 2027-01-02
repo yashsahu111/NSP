@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Your PG Property | RoomZy</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        :root { --coral: #E86F51; --coral-soft: #FFF5F2; }
+        * { box-sizing: border-box; }
+        body { background: #F4F4F6; margin: 0; font-family: 'Inter', sans-serif; }
+        .pk-header {
+            background: #fff; border-bottom: 1px solid #E5E7EB; padding: 14px 20px;
+            display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10;
+        }
+        .pk-brand { font-size: 22px; font-weight: 800; color: var(--coral); text-decoration: none; }
+        .pk-back { font-size: 14px; color: #374151; text-decoration: none; font-weight: 600; }
+        .pk-wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 120px; }
+        .pk-title { font-size: 24px; font-weight: 700; color: #1F2937; margin: 0 0 4px; }
+        .pk-sub { color: #6B7280; font-size: 14px; margin: 0 0 20px; }
+
+        .pk-card { background: #fff; border: 1px solid #E5E7EB; border-radius: 16px; margin-bottom: 20px; overflow: hidden; }
+        .pk-card-head {
+            padding: 18px 20px; border-bottom: 1px solid #F3F4F6; display: flex; justify-content: space-between; align-items: center;
+        }
+        .pk-card-head h3 { margin: 0; font-size: 16px; font-weight: 700; color: #1F2937; }
+        .pk-card-body { padding: 20px; display: block; }
+        .pk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .pk-field { display: flex; flex-direction: column; gap: 6px; }
+        .pk-field.full { grid-column: 1 / -1; }
+        .pk-label { font-size: 13px; font-weight: 600; color: #374151; }
+        .pk-input {
+            width: 100%; padding: 11px 14px; border: 1px solid #D1D5DB; border-radius: 8px;
+            font-size: 14px; font-family: inherit; background: #fff;
+        }
+        .pk-input:focus { outline: none; border-color: var(--coral); box-shadow: 0 0 0 3px rgba(232,111,81,.15); }
+        .pk-input[readonly] { background: #F9FAFB; color: #6B7280; cursor: not-allowed; }
+
+        /* Pills & Toggles */
+        .pill-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+        .pill-btn {
+            padding: 8px 16px; border: 1px solid #D1D5DB; border-radius: 20px;
+            background: #fff; font-size: 13px; font-weight: 600; color: #4B5563;
+            cursor: pointer; transition: all 0.2s; user-select: none;
+        }
+        .pill-btn:hover { border-color: var(--coral); color: var(--coral); }
+        .pill-btn.active {
+            background: var(--coral); border-color: var(--coral); color: #fff;
+        }
+
+        /* Checkboxes */
+        .check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 4px; }
+        .check-label {
+            display: flex; align-items: center; gap: 8px; font-size: 13px; color: #374151; cursor: pointer;
+        }
+        .check-label input { accent-color: var(--coral); width: 16px; height: 16px; }
+
+        /* File Upload */
+        .pk-upload-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 12px 18px; border: 1.5px dashed var(--coral); color: var(--coral);
+            background: var(--coral-soft); border-radius: 10px; font-size: 13px; font-weight: 600;
+            cursor: pointer; width: 100%; transition: all 0.2s;
+        }
+        .pk-upload-btn:hover { background: #ffeae3; }
+
+        /* Toggle Switch */
+        .switch-wrap {
+            display: flex; align-items: center; justify-content: space-between;
+            background: #F9FAFB; padding: 16px; border-radius: 12px; border: 1px solid #E5E7EB;
+        }
+        .switch-info h4 { margin: 0 0 4px; font-size: 14px; color: #1F2937; }
+        .switch-info p { margin: 0; font-size: 12px; color: #6B7280; }
+        .switch {
+            position: relative; display: inline-block; width: 48px; height: 26px; flex-shrink: 0;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #D1D5DB; transition: .3s; border-radius: 26px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px;
+            background-color: white; transition: .3s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--coral); }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        .pk-save-bar {
+            position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #E5E7EB;
+            padding: 14px 16px; display: flex; justify-content: center; z-index: 20;
+        }
+        .pk-save-inner { width: 100%; max-width: 760px; }
+        .pk-save-btn {
+            width: 100%; background: var(--coral); color: #fff; border: none; padding: 14px;
+            border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer;
+            box-shadow: 0 4px 12px rgba(232,111,81,.3); transition: all 0.2s;
+        }
+        .pk-save-btn:hover { background: #d95e3f; }
+        .pk-save-btn:disabled { opacity: .65; cursor: not-allowed; }
+        .pk-error { color: #DC2626; font-size: 13px; margin-top: 8px; }
+
+        .role-locked {
+            display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px;
+            background: var(--coral-soft); color: var(--coral); border: 1px solid #F5C2B4;
+            border-radius: 20px; font-size: 13px; font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <header class="pk-header">
+        <a href="/" class="pk-brand">RoomZy</a>
+        <a href="/" class="pk-back">← Back to Home</a>
+    </header>
+
+    <div class="pk-wrap">
+        <h1 class="pk-title">Add Your PG Property</h1>
+        <p class="pk-sub">Complete the four steps below to list and verify your PG accommodation</p>
+
+        <form id="ownerForm" novalidate>
+            <!-- 1. OWNER ACCOUNT -->
+            <div class="pk-card">
+                <div class="pk-card-head">
+                    <h3>1. Owner Account</h3>
+                </div>
+                <div class="pk-card-body">
+                    <div class="pk-grid">
+                        <div class="pk-field"><label class="pk-label">Full Name</label>
+                            <input class="pk-input" type="text" id="owner_name" readonly></div>
+                        <div class="pk-field"><label class="pk-label">Email Address</label>
+                            <input class="pk-input" type="email" id="owner_email" readonly></div>
+                        <div class="pk-field"><label class="pk-label">Phone Number</label>
+                            <input class="pk-input" type="tel" id="owner_phone" readonly></div>
+                        <div class="pk-field"><label class="pk-label">Role</label>
+                            <div><span class="role-locked"><i class="fa-solid fa-building"></i> Property Owner</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. PROPERTY DETAILS -->
+            <div class="pk-card">
+                <div class="pk-card-head">
+                    <h3>2. Property Details</h3>
+                </div>
+                <div class="pk-card-body">
+                    <div class="pk-grid">
+                        <div class="pk-field full"><label class="pk-label">Property Title *</label>
+                            <input class="pk-input" type="text" id="property_title" placeholder="Enter PG or co-living property name" required></div>
+                        <div class="pk-field full"><label class="pk-label">Locality Tag *</label>
+                            <input class="pk-input" type="text" id="locality" placeholder="Enter neighborhood or area" required></div>
+
+                        <div class="pk-field full"><label class="pk-label">Nearby Campuses</label>
+                            <div class="pill-group" id="campusesGroup">
+                                <span class="pill-btn" onclick="toggleMultiPill(this)">MNIT</span>
+                                <span class="pill-btn" onclick="toggleMultiPill(this)">JECRC</span>
+                                <span class="pill-btn" onclick="toggleMultiPill(this)">SKIT</span>
+                                <span class="pill-btn" onclick="toggleMultiPill(this)">Manipal</span>
+                            </div>
+                        </div>
+
+                        <div class="pk-field full"><label class="pk-label">Category *</label>
+                            <div class="pill-group" id="categoryGroup">
+                                <span class="pill-btn active" onclick="selectSinglePill(this)">Boys PG</span>
+                                <span class="pill-btn" onclick="selectSinglePill(this)">Girls PG</span>
+                                <span class="pill-btn" onclick="selectSinglePill(this)">Co-living</span>
+                                <span class="pill-btn" onclick="selectSinglePill(this)">Luxury PG</span>
+                            </div>
+                        </div>
+
+                        <div class="pk-field full"><label class="pk-label">Occupancy Tiers</label>
+                            <div class="check-grid" id="occupancyGroup">
+                                <label class="check-label"><input type="checkbox" value="Triple/Dorm"> Triple/Dorm</label>
+                                <label class="check-label"><input type="checkbox" value="Double/Twin Sharing"> Double/Twin Sharing</label>
+                                <label class="check-label"><input type="checkbox" value="Single AC"> Single AC</label>
+                            </div>
+                        </div>
+
+                        <div class="pk-field"><label class="pk-label">Monthly Tariff (₹/mo) *</label>
+                            <input class="pk-input" type="number" id="monthly_tariff" placeholder="Enter monthly rent amount" required></div>
+                        <div class="pk-field"><label class="pk-label">Deposit &amp; Terms</label>
+                            <input class="pk-input" type="text" id="deposit_terms" placeholder="Enter security deposit and utility terms"></div>
+
+                        <div class="pk-field full"><label class="pk-label">Amenity Tags</label>
+                            <div class="check-grid" id="amenitiesGroup">
+                                <label class="check-label"><input type="checkbox" value="Wi-Fi"> Wi-Fi</label>
+                                <label class="check-label"><input type="checkbox" value="3 Meals"> 3 Meals</label>
+                                <label class="check-label"><input type="checkbox" value="AC"> AC</label>
+                                <label class="check-label"><input type="checkbox" value="Biometric Security"> Biometric Security</label>
+                                <label class="check-label"><input type="checkbox" value="Gym"> Gym</label>
+                                <label class="check-label"><input type="checkbox" value="Power Backup"> Power Backup</label>
+                            </div>
+                        </div>
+
+                        <div class="pk-field full">
+                            <label class="pk-label">360° Virtual Media</label>
+                            <input type="file" id="mediaFile" style="display:none">
+                            <button type="button" class="pk-upload-btn" onclick="document.getElementById('mediaFile').click()">
+                                <i class="fa-solid fa-camera-rotate"></i> <span id="mediaUploadText">Upload 360° virtual room inspection media</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. VERIFICATION & SAFETY AUDIT -->
+            <div class="pk-card">
+                <div class="pk-card-head">
+                    <h3>3. Verification &amp; Safety Audit</h3>
+                </div>
+                <div class="pk-card-body">
+                    <div class="pk-grid">
+                        <div class="pk-field full">
+                            <label class="pk-label">Owner KYC *</label>
+                            <input type="file" id="kycFile" style="display:none" required>
+                            <button type="button" class="pk-upload-btn" onclick="document.getElementById('kycFile').click()">
+                                <i class="fa-solid fa-id-card"></i> <span id="kycUploadText">Upload KYC Document (Aadhaar / Pan / Business License)</span>
+                            </button>
+                        </div>
+
+                        <div class="pk-field full">
+                            <label class="pk-label">Physical Pre-Listing Audit</label>
+                            <input class="pk-input" type="text" value="Pending Campus Ambassador Inspection" readonly>
+                        </div>
+
+                        <div class="pk-field full"><label class="pk-label">Girls PG Safety Standards</label>
+                            <div class="check-grid">
+                                <label class="check-label"><input type="checkbox" value="24/7 Female Warden"> 24/7 Female Warden</label>
+                                <label class="check-label"><input type="checkbox" value="Biometric Entry Gates"> Biometric Entry Gates</label>
+                                <label class="check-label"><input type="checkbox" value="Working CCTV"> Working CCTV</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. SYNC & SUBMIT -->
+            <div class="pk-card">
+                <div class="pk-card-head">
+                    <h3>4. Sync &amp; Submit</h3>
+                </div>
+                <div class="pk-card-body">
+                    <div class="switch-wrap">
+                        <div class="switch-info">
+                            <h4>Sync Live Bed Availability</h4>
+                            <p>Update vacant spots automatically via WhatsApp Bot</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="sync_whatsapp" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pk-error" id="formError"></div>
+        </form>
+    </div>
+
+    <div class="pk-save-bar">
+        <div class="pk-save-inner">
+            <button type="button" class="pk-save-btn" id="submitBtn" onclick="submitProperty()">✓ Submit PG for Verification</button>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('roomzyToken');
+        const user = JSON.parse(localStorage.getItem('roomzyUser') || '{}');
+
+        if (!token) {
+            window.location.href = '/';
+        }
+
+        // Pre-fill user data
+        document.getElementById('owner_name').value = user.name || '';
+        document.getElementById('owner_email').value = user.email || '';
+        document.getElementById('owner_phone').value = user.phone || '';
+
+        function toggleMultiPill(el) { el.classList.toggle('active'); }
+        function selectSinglePill(el) {
+            el.parentElement.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        let kycDocPath = null;
+        let mediaDocPath = null;
+
+        // Mock/Real upload helpers
+        document.getElementById('kycFile').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            document.getElementById('kycUploadText').textContent = 'Uploading: ' + file.name;
+            // Upload to API
+            const reader = new FileReader();
+            reader.onload = async () => {
+                try {
+                    const res = await fetch('/api/owner?action=upload-doc', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                        body: JSON.stringify({ docType: 'owner_kyc', fileBase64: reader.result, ext: file.name.split('.').pop() })
+                    });
+                    const data = await res.json();
+                    if (res.ok) {
+                        kycDocPath = data.path;
+                        document.getElementById('kycUploadText').textContent = '✓ ' + file.name;
+                    } else {
+                        alert(data.error || 'KYC Upload Failed');
+                    }
+                } catch(err) {
+                    alert('Upload Error');
+                }
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('mediaFile').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            document.getElementById('mediaUploadText').textContent = 'Uploading: ' + file.name;
+            const reader = new FileReader();
+            reader.onload = async () => {
+                try {
+                    const res = await fetch('/api/owner?action=upload-doc', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                        body: JSON.stringify({ docType: 'property_media', fileBase64: reader.result, ext: file.name.split('.').pop() })
+                    });
+                    const data = await res.json();
+                    if (res.ok) {
+                        mediaDocPath = data.path;
+                        document.getElementById('mediaUploadText').textContent = '✓ ' + file.name;
+                    }
+                } catch(err) {}
+            };
+            reader.readAsDataURL(file);
+        });
+
+        async function submitProperty() {
+            const title = document.getElementById('property_title').value.trim();
+            const locality = document.getElementById('locality').value.trim();
+            const tariff = document.getElementById('monthly_tariff').value.trim();
+            const errEl = document.getElementById('formError');
+            errEl.textContent = '';
+
+            if (!title || !locality || !tariff) {
+                errEl.textContent = 'Please fill out all required fields marked with *';
+                return;
+            }
+
+            if (!kycDocPath) {
+                errEl.textContent = 'Please upload your Owner KYC document before submitting.';
+                return;
+            }
+
+            const campuses = Array.from(document.querySelectorAll('#campusesGroup .pill-btn.active')).map(p => p.textContent);
+            const categoryEl = document.querySelector('#categoryGroup .pill-btn.active');
+            const category = categoryEl ? categoryEl.textContent : 'Boys PG';
+
+            const occupancy = Array.from(document.querySelectorAll('#occupancyGroup input:checked')).map(c => c.value);
+            const amenities = Array.from(document.querySelectorAll('#amenitiesGroup input:checked')).map(c => c.value);
+
+            const payload = {
+                property_title: title,
+                locality: locality,
+                campuses: campuses,
+                category: category,
+                occupancy_tiers: occupancy,
+                monthly_tariff: tariff,
+                deposit_terms: document.getElementById('deposit_terms').value.trim(),
+                amenities: amenities,
+                media_url: mediaDocPath,
+                kyc_document_path: kycDocPath,
+                sync_whatsapp: document.getElementById('sync_whatsapp').checked
+            };
+
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.textContent = 'Submitting...';
+
+            try {
+                const res = await fetch('/api/owner?action=create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Submission failed');
+
+                alert('Property submitted for verification! Our team will conduct the Campus Ambassador Inspection.');
+                window.location.href = '/';
+            } catch (err) {
+                errEl.textContent = err.message;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '✓ Submit PG for Verification';
+            }
+        }
+    </script>
+</body>
+</html>

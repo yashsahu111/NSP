@@ -655,7 +655,10 @@ function showAccountDashboard(user) {
                 </div>
             </div>
             <div class="acct-actions">
-                ${user.role === 'owner' ? '' : `
+                ${user.role === 'owner' ? `
+                <a href="/owner-onboarding.html" class="acct-btn acct-btn-primary">
+                    <i class="fa-solid fa-building"></i> Add / Manage PG Property
+                </a>` : `
                 <a href="/profile.html" class="acct-btn acct-btn-primary">
                     <i class="fa-solid fa-id-card"></i> Complete Profile &amp; KYC
                 </a>`}
