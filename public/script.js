@@ -273,9 +273,19 @@ let supabaseClient = null;
 async function initSupabase() {
     if (supabaseClient !== null) return supabaseClient;
     try {
-        const url = window.SUPABASE_URL || 'YOUR_SUPABASE_URL_HERE';
-        const key = window.SUPABASE_ANON_KEY || 'YOUR_SUPABASE_ANON_KEY_HERE';
-        if (window.supabase && window.supabase.createClient) {
+        let url = window.SUPABASE_URL;
+        let key = window.SUPABASE_ANON_KEY;
+        if (!url || !key || url === 'YOUR_SUPABASE_URL_HERE') {
+            try {
+                const cfgRes = await fetch('/api/auth?action=config');
+                if (cfgRes.ok) {
+                    const cfg = await cfgRes.json();
+                    url = cfg.url || url;
+                    key = cfg.anonKey || key;
+                }
+            } catch (_) {}
+        }
+        if (window.supabase && window.supabase.createClient && url && key && url !== 'YOUR_SUPABASE_URL_HERE') {
             supabaseClient = window.supabase.createClient(url, key);
         } else {
             supabaseClient = null;

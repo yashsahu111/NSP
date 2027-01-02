@@ -35,6 +35,11 @@ export default async function handler(req, res) {
       case 'me':
         result = await getAuthenticatedUser(req.headers.authorization);
         break;
+      case 'config':
+        return res.status(200).json({
+          url: process.env.SUPABASE_URL || '',
+          anonKey: process.env.SUPABASE_ANON_KEY || ''
+        });
       case 'logout':
         res.setHeader('Set-Cookie', 'roomzy_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax');
         return res.status(200).json({ message: 'Logged out successfully.' });
