@@ -372,10 +372,7 @@ async function registerUser(body) {
         return { status: 400, json: { error: 'Please verify your email via OTP.' } };
     }
 
-    if (userRole === 'owner' && (!propertyName.trim() || !propertyCity.trim())) {
-        return { status: 400, json: { error: 'Please provide PG / Property Name and PG City.' } };
-    }
-
+    // Property Name and City are collected later in owner onboarding
     const existing = await findUserByEmail(normalizedEmail);
     if (existing) {
         return { status: 409, json: { error: 'Account already registered with this email. Please sign in instead.', code: 'ACCOUNT_EXISTS' } };
